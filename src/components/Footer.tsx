@@ -1,5 +1,5 @@
 import { Link } from "react-router"
-import { Mail, Coffee, Send, Search } from "lucide-react"
+import { Mail, Coffee, Heart, Send, Search } from "lucide-react"
 
 export function Footer() {
   return (
@@ -158,6 +158,17 @@ export function Footer() {
                 >
                   <Coffee className="w-3.5 h-3.5" />
                   Ko-fi
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://buymeacoffee.com/heiminrei2q"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm text-[#8A8A90] hover:text-[#F5F5F5] transition-colors inline-flex items-center gap-1.5"
+                >
+                  <Heart className="w-3.5 h-3.5" />
+                  Buy Me a Coffee
                 </a>
               </li>
               <li>

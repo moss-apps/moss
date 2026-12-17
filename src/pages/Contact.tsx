@@ -7,6 +7,7 @@ import {
   Code2,
   MessageCircle,
   Coffee,
+  Heart,
   ShieldAlert,
   Send,
 } from "lucide-react"
@@ -45,6 +46,14 @@ const CHANNELS = [
     label: "Ko-fi",
     value: "ko-fi.com/ultraelectronica",
     href: "https://ko-fi.com/ultraelectronica",
+    description: "Support ongoing development.",
+    external: true,
+  },
+  {
+    icon: Heart,
+    label: "Buy Me a Coffee",
+    value: "buymeacoffee.com/heiminrei2q",
+    href: "https://buymeacoffee.com/heiminrei2q",
     description: "Support ongoing development.",
     external: true,
   },
