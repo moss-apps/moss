@@ -36,7 +36,9 @@ interface MossState {
 }
 
 const getInitialReducedMotion = () => {
-  if (typeof window === "undefined") return false
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return false
+  }
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches
 }
 
@@ -73,10 +75,16 @@ export const useMossStore = create<MossState>()(
 
 // Initialize CSS custom property on load
 if (typeof window !== "undefined") {
-  const stored = localStorage.getItem("moss-store")
-  const accent: AccentColor = stored
-    ? (JSON.parse(stored).state?.accent ?? "teal")
-    : "teal"
+  let accent: AccentColor = "teal"
+  try {
+    const stored = window.localStorage?.getItem("moss-store")
+    const parsed = stored ? JSON.parse(stored) : null
+    if (parsed?.state?.accent && parsed.state.accent in accentMap) {
+      accent = parsed.state.accent
+    }
+  } catch {
+    // Storage can be unavailable or hold invalid JSON in private contexts.
+  }
   const { hex, hue } = accentMap[accent]
   document.documentElement.style.setProperty("--accent", hex)
   document.documentElement.style.setProperty("--accent-hue", String(hue))
