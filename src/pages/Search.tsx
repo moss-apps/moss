@@ -15,6 +15,7 @@ import { DOCS } from "@/lib/docs"
 import { useAnnouncements } from "@/hooks/useAnnouncements"
 import { useGitHubReleases } from "@/hooks/useGitHubReleases"
 import { formatDate, panelStyle } from "@/lib/announcements"
+import { isNightlyRelease } from "@/lib/releases"
 
 type Source = "Community" | "Announcements" | "Changelog"
 
@@ -44,7 +45,7 @@ const SUGGESTIONS = [
   {
     icon: GitCommit,
     title: "Changelog",
-    description: "Release notes for Flick and Latch.",
+    description: "Release notes for Flick, Latch and Flick Nightly.",
     href: "/changelog",
   },
   {
@@ -108,10 +109,10 @@ function ResultRow({ result, query }: { result: SearchResult; query: string }) {
     <>
       <div className="flex items-center gap-2 mb-1.5">
         <Icon className="w-3.5 h-3.5 text-[var(--accent)]" />
-        <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--accent)]">
+        <span className="text-label text-[var(--accent)]">
           {result.source}
         </span>
-        <span className="text-xs text-[#6A6A70]">{result.meta}</span>
+        <span className="text-xs text-[#8A8A90]">{result.meta}</span>
         {result.external && (
           <ExternalLink className="w-3 h-3 text-[#6A6A70] ml-auto" />
         )}
@@ -182,22 +183,43 @@ export function Search() {
         meta: formatDate(item.date),
       }))
 
-    const releases: SearchResult[] = [...latchReleases, ...flickReleases]
-      .filter(
-        (release) =>
+    const releases: SearchResult[] = [
+      ...latchReleases.map((release) => ({ release, repo: "Latch" as const })),
+      ...flickReleases.map((release) => ({ release, repo: "Flick" as const })),
+    ]
+      .sort(
+        (a, b) =>
+          new Date(b.release.published_at).getTime() -
+          new Date(a.release.published_at).getTime(),
+      )
+      .filter(({ release }) => {
+        if (
           matches(release.tag_name) ||
           matches(release.name ?? "") ||
-          matches(release.body ?? ""),
-      )
-      .map((release) => ({
-        id: `release-${release.id}`,
-        source: "Changelog",
-        title: `${release.tag_name} — ${release.name?.trim() || "Release"}`,
-        snippet: makeSnippet(plain(release.body ?? ""), query),
-        href: release.html_url,
-        external: true,
-        meta: formatDate(release.published_at),
-      }))
+          matches(release.body ?? "")
+        ) {
+          return true
+        }
+        const nightly = isNightlyRelease("Flick", release)
+        return nightly && (matches("flick nightly") || matches("nightly"))
+      })
+      .map(({ release, repo }) => {
+        const nightly = isNightlyRelease(repo, release)
+        const kind = nightly
+          ? "Nightly"
+          : release.prerelease || /-(beta|alpha|rc)/i.test(release.tag_name)
+            ? "Beta"
+            : "Release"
+        return {
+          id: `release-${repo}-${release.id}`,
+          source: "Changelog",
+          title: `${release.tag_name} — ${release.name?.trim() || "Release"}`,
+          snippet: makeSnippet(plain(release.body ?? ""), query),
+          href: release.html_url,
+          external: true,
+          meta: `${repo} · ${kind} · ${formatDate(release.published_at)}`,
+        }
+      })
 
     return (
       [
@@ -226,16 +248,16 @@ export function Search() {
   return (
     <main className="relative min-h-screen pt-28 sm:pt-32 pb-20 px-4 sm:px-6 bg-[#0A0A0B]">
       <title>Search — Moss Laboratories</title>
-      <meta name="description" content="Search announcements, changelogs, and community documents." />
+      <meta name="description" content="Search announcements, release notes, Flick Nightly builds, and community documents." />
       <meta name="robots" content="noindex, follow" />
       <PlasmaWave />
 
       <div className="relative z-10 max-w-3xl mx-auto">
         <Link
           to="/"
-          className="inline-flex items-center gap-2 mb-6 text-sm text-[#8A8A90] hover:text-[#F5F5F5] transition-colors"
+          className="mb-6 inline-flex min-h-11 items-center gap-2 rounded-md text-sm text-[#8A8A90] transition-colors hover:text-[#F5F5F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
           Back to Moss
         </Link>
 
@@ -247,7 +269,8 @@ export function Search() {
             </h1>
           </div>
           <p className="text-[#8A8A90] max-w-xl leading-relaxed">
-            Across announcements, release notes, and every community document.
+            Search announcements, release notes, Flick Nightly builds and
+            community documents.
           </p>
         </div>
 
@@ -259,15 +282,15 @@ export function Search() {
             autoFocus
             value={query}
             onChange={(event) => updateQuery(event.target.value)}
-            placeholder="Search the ecosystem…"
+            placeholder="Search releases, Nightly, docs"
             aria-label="Search the site"
-            className="w-full pl-11 pr-11 py-3.5 bg-white/[0.02] text-[#F5F5F5] text-sm border border-white/10 focus:border-[var(--accent)]/40 focus:outline-none transition-colors rounded-none placeholder:text-[#5A5A60]"
+            className="min-h-11 w-full rounded-lg border border-white/10 bg-white/[0.02] py-3 pl-11 pr-12 text-sm text-[#F5F5F5] transition-colors placeholder:text-[#8A8A90] focus:border-[var(--accent)]/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/30"
           />
           {query && (
             <button
               onClick={() => updateQuery("")}
               aria-label="Clear search"
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[#6A6A70] hover:text-[#F5F5F5] transition-colors"
+              className="absolute right-1 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-[#8A8A90] transition-colors hover:text-[#F5F5F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               <X className="w-4 h-4" />
             </button>
@@ -281,11 +304,11 @@ export function Search() {
               <Link
                 key={suggestion.href}
                 to={suggestion.href}
-                className="group p-4 border border-white/10 hover:border-[var(--accent)]/40 transition-colors"
+                className="group min-h-11 rounded-xl border border-white/10 p-4 transition-colors hover:border-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
               >
-                <suggestion.icon className="w-4 h-4 text-[var(--accent)] mb-3" />
-                <p className="text-sm text-[#F5F5F5] mb-1">{suggestion.title}</p>
-                <p className="text-xs text-[#6A6A70] leading-relaxed">
+                <suggestion.icon className="mb-3 h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+                <p className="mb-1 text-sm font-medium text-[#F5F5F5]">{suggestion.title}</p>
+                <p className="text-sm leading-relaxed text-[#8A8A90]">
                   {suggestion.description}
                 </p>
               </Link>

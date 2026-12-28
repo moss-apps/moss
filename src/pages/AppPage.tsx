@@ -7,19 +7,43 @@ import {
   ExternalLink,
   GitCommit,
   Smartphone,
+  TriangleAlert,
 } from "lucide-react"
 import { PlasmaWave } from "@/components/PlasmaWave"
 import { DiagonalMockupShowcase } from "@/components/DiagonalMockupShowcase"
-import { useGitHubRelease } from "@/hooks/useGitHubRelease"
+import { useGitHubReleases } from "@/hooks/useGitHubReleases"
 import { APPS, type AppInfo } from "@/lib/apps"
+import { useMossStore } from "@/stores/useMossStore"
+import {
+  assetDownloadUrl,
+  findAsset,
+  getApkAssets,
+  splitReleases,
+} from "@/lib/releases"
+
+const primaryButton =
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-[#0A0A0B] transition-[filter] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+
+const secondaryButton =
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-white/15 px-4 py-2.5 text-sm font-medium text-[#F5F5F5] transition-colors hover:bg-white/[0.07] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+
+const quietLink =
+  "inline-flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 text-sm text-[#8A8A90] transition-colors hover:text-[#F5F5F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
 
 export function AppPage({ app }: { app: AppInfo }) {
-  const version = useGitHubRelease(app.repo).version
+  const reducedMotion = useMossStore((s) => s.reducedMotion)
+  const { releases, isLoading } = useGitHubReleases(app.repo)
+  const { latestRegular, latestNightly } = splitReleases(app.repo, releases)
+  const version = latestRegular?.tag_name ?? null
+  const nightly = app.slug === "flick" ? latestNightly : null
+  const nightlyApk =
+    findAsset(nightly, /^flick-nightly-arm64\.apk$/i) ??
+    (nightly ? getApkAssets(nightly)[0] : undefined)
   const other = APPS[app.slug === "flick" ? "latch" : "flick"]
 
   const infoText = version
-    ? `${app.name} ${version} / Android 8+ / Open Source`
-    : `${app.name} / Android 8+ / Open Source`
+    ? `${app.name} ${version} / ${app.requirements} / Open source`
+    : `${app.name} / ${app.requirements} / Open source`
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -28,7 +52,7 @@ export function AppPage({ app }: { app: AppInfo }) {
     operatingSystem: "Android",
     applicationCategory:
       app.slug === "latch" ? "SecurityApplication" : "MultimediaApplication",
-    description: app.description,
+    description: app.shortDescription,
     downloadUrl: app.playUrl,
     softwareVersion: version ?? undefined,
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
@@ -38,7 +62,7 @@ export function AppPage({ app }: { app: AppInfo }) {
   return (
     <main className="relative min-h-screen bg-[#0A0A0B]">
       <title>{`${app.name} — ${app.tagline} — Moss Laboratories`}</title>
-      <meta name="description" content={app.description} />
+      <meta name="description" content={app.shortDescription} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -46,54 +70,49 @@ export function AppPage({ app }: { app: AppInfo }) {
 
       <PlasmaWave />
 
-      <div className="relative z-10 pt-28 sm:pt-32 px-4 sm:px-6">
-        <div className="max-w-7xl mx-auto">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-2 mb-6 text-sm text-[#8A8A90] hover:text-[#F5F5F5] transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
+      <div className="relative z-10 px-4 pt-28 sm:px-6 sm:pt-32">
+        <div className="mx-auto max-w-7xl">
+          <Link to="/" className={`mb-6 ${quietLink}`}>
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Back to Moss
           </Link>
 
-          {/* Header */}
-          <div className="grid lg:grid-cols-[1.1fr_1fr] gap-10 lg:gap-16 items-center mb-14">
+          <div className="mb-14 grid items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
             <motion.div
-              initial={{ opacity: 0, y: 12 }}
+              initial={reducedMotion ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4 }}
+              transition={{ duration: reducedMotion ? 0 : 0.35 }}
             >
-              <div className="flex items-center gap-3 mb-5">
-                <img src={app.logo} alt="" className="h-9 w-auto" />
+              <div className="mb-5 flex flex-wrap items-center gap-3">
+                <img src={app.logo} alt="" className="h-9 w-9" />
                 <span className="text-label">{app.label}</span>
                 {version && (
-                  <span className="font-mono text-xs text-[#6A6A70]">
+                  <span className="font-mono text-xs text-[#8A8A90]">
                     {version}
                   </span>
                 )}
               </div>
 
-              <h1 className="font-display text-5xl sm:text-6xl font-medium tracking-tight text-[#F5F5F5] mb-3">
+              <h1 className="mb-2 font-display text-5xl font-medium tracking-tight text-[#F5F5F5] sm:text-6xl">
                 {app.name}
               </h1>
-              <p
-                className="font-mono text-xs uppercase tracking-wider mb-6"
-                style={{ color: app.color }}
-              >
-                {app.tagline}
-              </p>
+              <p className="mb-6 text-base text-[#8A8A90]">{app.tagline}</p>
 
-              <p className="text-[#8A8A90] leading-relaxed max-w-xl mb-7">
+              <p className="mb-7 max-w-xl text-base leading-relaxed text-[#C5C5CA]">
                 {app.description}
               </p>
 
-              <ul className="flex flex-wrap gap-x-6 gap-y-2 mb-9">
+              <ul className="mb-8 flex flex-wrap gap-x-6 gap-y-2">
                 {app.bullets.map((bullet) => (
                   <li
                     key={bullet}
                     className="flex items-center gap-2.5 text-sm text-[#C5C5CA]"
                   >
-                    <span className="w-1 h-1 rounded-full bg-[var(--accent)]" />
+                    <span
+                      className="h-1.5 w-1.5 rounded-full"
+                      style={{ backgroundColor: app.color }}
+                      aria-hidden="true"
+                    />
                     {bullet}
                   </li>
                 ))}
@@ -104,107 +123,139 @@ export function AppPage({ app }: { app: AppInfo }) {
                   href={app.playUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-md bg-[var(--accent)] text-[#0A0A0B] hover:brightness-110 transition-[filter] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                  className={primaryButton}
+                  style={{ backgroundColor: app.color }}
                 >
-                  <Smartphone className="w-4 h-4" />
+                  <Smartphone className="h-4 w-4" aria-hidden="true" />
                   Get on Google Play
                 </a>
                 <a
                   href={app.releasesUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-md border border-white/15 text-[#F5F5F5] hover:bg-white/10 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                  className={secondaryButton}
                 >
-                  <Download className="w-4 h-4" />
-                  GitHub Releases
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  GitHub releases
                 </a>
                 {app.siteUrl && (
                   <a
                     href={app.siteUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-4 py-2.5 text-sm text-[#8A8A90] hover:text-[#F5F5F5] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                    className={quietLink}
                   >
-                    <ExternalLink className="w-4 h-4" />
+                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
                     Official site
                   </a>
                 )}
               </div>
+
+              {app.slug === "flick" && (
+                <aside
+                  aria-label="Flick Nightly"
+                  className="mt-7 max-w-xl rounded-xl border border-amber-300/15 bg-amber-300/[0.025] p-4 sm:p-5"
+                >
+                  <div className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <TriangleAlert
+                      className="h-4 w-4 text-amber-200/80"
+                      aria-hidden="true"
+                    />
+                    <h2 className="text-sm font-medium text-[#F5F5F5]">
+                      Flick Nightly
+                    </h2>
+                    <span className="font-mono text-xs text-[#8A8A90]">
+                      {isLoading
+                        ? "test builds"
+                        : nightly
+                          ? `${nightly.name?.includes("canary.") ? nightly.name : "canary"} · ARM64`
+                          : "ARM64 test builds"}
+                    </span>
+                  </div>
+                  <p className="text-sm leading-relaxed text-[#8A8A90]">
+                    Automated builds from the latest development code. They can
+                    be unstable; use regular releases unless you are testing
+                    changes or reporting bugs.
+                  </p>
+                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+                    {nightly && nightlyApk && (
+                      <a
+                        href={assetDownloadUrl(nightly, nightlyApk.name)}
+                        className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[#F5F5F5] underline decoration-white/25 underline-offset-4 transition-colors hover:text-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                      >
+                        <Download className="h-4 w-4" aria-hidden="true" />
+                        Download Nightly APK
+                      </a>
+                    )}
+                    <a
+                      href={
+                        nightly?.html_url ??
+                        "https://github.com/moss-apps/Flick/releases/tag/canary"
+                      }
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-11 items-center gap-2 text-sm text-[#C5C5CA] transition-colors hover:text-[#F5F5F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                    >
+                      Nightly release details
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  </div>
+                </aside>
+              )}
             </motion.div>
 
             <motion.div
-              initial={{ opacity: 0, scale: 0.98 }}
+              initial={reducedMotion ? false : { opacity: 0, scale: 0.985 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.5, delay: 0.1 }}
-              className="relative"
+              transition={{ duration: reducedMotion ? 0 : 0.45, delay: reducedMotion ? 0 : 0.08 }}
             >
-              <div
-                className="absolute -inset-6 pointer-events-none"
-                style={{
-                  background: `radial-gradient(circle, ${app.color}14 0%, transparent 70%)`,
-                }}
-              />
               <img
                 src={app.banner}
                 alt={`${app.name} app banner`}
-                className="relative w-full border border-white/10"
+                className="w-full rounded-xl border border-white/10"
                 loading="eager"
               />
             </motion.div>
           </div>
 
-          {/* Info strip */}
-          <div
-            className="flex items-center justify-between flex-wrap gap-3 py-4 mb-14"
-            style={{
-              borderTop: "1px solid transparent",
-              borderBottom: "1px solid transparent",
-              borderImage:
-                "linear-gradient(to right, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.14) 20%, rgba(255,255,255,0.14) 80%, rgba(255,255,255,0.06) 100%) 1",
-            }}
-          >
-            <span className="font-mono text-xs text-[#6A6A70]">{infoText}</span>
-            <div className="flex items-center gap-5">
+          <div className="mb-14 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-y border-white/10 py-3">
+            <span className="font-mono text-xs text-[#8A8A90]">{infoText}</span>
+            <div className="flex flex-wrap items-center gap-x-4">
               <Link
                 to="/changelog"
-                className="inline-flex items-center gap-1.5 text-xs text-[#8A8A90] hover:text-[var(--accent)] transition-colors"
+                className="inline-flex min-h-11 items-center gap-1.5 text-sm text-[#8A8A90] transition-colors hover:text-[#F5F5F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
               >
-                <GitCommit className="w-3.5 h-3.5" />
+                <GitCommit className="h-4 w-4" aria-hidden="true" />
                 Changelog
               </Link>
               <Link
                 to="/downloads"
-                className="inline-flex items-center gap-1.5 text-xs text-[#8A8A90] hover:text-[var(--accent)] transition-colors"
+                className="inline-flex min-h-11 items-center gap-1.5 text-sm text-[#8A8A90] transition-colors hover:text-[#F5F5F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
               >
-                <Download className="w-3.5 h-3.5" />
+                <Download className="h-4 w-4" aria-hidden="true" />
                 All downloads
               </Link>
             </div>
           </div>
 
-          {/* Features */}
-          <div
-            className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-16"
-            style={{
-              backgroundImage:
-                "radial-gradient(circle, rgba(255,255,255,0.03) 1px, transparent 1px)",
-              backgroundSize: "24px 24px",
-            }}
-          >
+          <div className="mb-16 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {app.features.map((feature) => (
               <div
                 key={feature.label}
-                className="flex items-start gap-3 p-4 bg-white/[0.02] border border-white/5"
+                className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-4 sm:p-5"
               >
                 <feature.icon
-                  className="w-4 h-4 mt-0.5 shrink-0"
+                  className="mt-0.5 h-4 w-4 shrink-0"
                   style={{ color: app.color }}
+                  aria-hidden="true"
                 />
                 <div>
-                  <div className="text-sm text-[#F5F5F5]">{feature.label}</div>
-                  <div className="text-xs text-[#8A8A90] mt-0.5">
+                  <h3 className="text-sm font-medium text-[#F5F5F5]">
+                    {feature.label}
+                  </h3>
+                  <p className="mt-1 text-sm leading-relaxed text-[#8A8A90]">
                     {feature.desc}
-                  </div>
+                  </p>
                 </div>
               </div>
             ))}
@@ -223,25 +274,27 @@ export function AppPage({ app }: { app: AppInfo }) {
         callouts={app.callouts}
       />
 
-      {/* Cross-link */}
-      <div className="relative z-10 px-4 sm:px-6 pb-20">
-        <div className="max-w-7xl mx-auto">
+      <div className="relative z-10 px-4 pb-20 sm:px-6">
+        <div className="mx-auto max-w-7xl">
           <Link
             to={`/${other.slug}`}
-            className="group flex flex-wrap items-center justify-between gap-4 p-6 sm:p-8 border border-white/10 hover:border-[var(--accent)]/40 transition-colors"
+            className="group flex min-h-11 flex-wrap items-center justify-between gap-4 rounded-xl border border-white/10 p-6 transition-colors hover:border-white/25 sm:p-8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
           >
             <div className="flex items-center gap-4">
-              <img src={other.logo} alt="" className="h-8 w-auto" />
+              <img src={other.logo} alt="" className="h-8 w-8" />
               <div>
-                <p className="text-label mb-1">Also in the ecosystem</p>
-                <p className="font-display text-xl text-[#F5F5F5]">
-                  {other.name}
+                <p className="mb-1 text-sm text-[#8A8A90]">Also from Moss</p>
+                <p className="font-display text-xl font-medium text-[#F5F5F5]">
+                  {other.name} — {other.tagline}
                 </p>
               </div>
             </div>
-            <span className="inline-flex items-center gap-2 text-sm text-[#8A8A90] group-hover:text-[var(--accent)] group-hover:gap-3 transition-all">
-              Explore {other.name}
-              <ArrowRight className="w-4 h-4" />
+            <span className="inline-flex items-center gap-2 text-sm text-[#C5C5CA] transition-colors group-hover:text-[#F5F5F5]">
+              View {other.name}
+              <ArrowRight
+                className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
             </span>
           </Link>
         </div>
