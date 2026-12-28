@@ -20,16 +20,37 @@ interface ApiResponse {
 
 const ROUTES: Record<string, string> = {
   "/api/releases": "/api/releases.ts",
+  "/api/attachments": "/api/attachments.ts",
   "/api/admin/auth": "/api/admin/auth.ts",
   "/api/admin/announcements": "/api/admin/announcements.ts",
   "/api/admin/announcements/upload-url": "/api/admin/announcements/upload-url.ts",
 }
 
+const MAX_DEV_BODY_BYTES = 1024 * 1024
+
+class BodyTooLargeError extends Error {}
+
 function readBody(req: IncomingMessage): Promise<string> {
   return new Promise((resolve, reject) => {
-    let data = ""
-    req.on("data", (c) => (data += c))
-    req.on("end", () => resolve(data))
+    const declared = Number(req.headers["content-length"] ?? 0)
+    if (Number.isFinite(declared) && declared > MAX_DEV_BODY_BYTES) {
+      req.resume()
+      reject(new BodyTooLargeError())
+      return
+    }
+    let bytes = 0
+    const chunks: Buffer[] = []
+    req.on("data", (chunk: Buffer | string) => {
+      const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
+      bytes += buffer.byteLength
+      if (bytes > MAX_DEV_BODY_BYTES) {
+        req.destroy()
+        reject(new BodyTooLargeError())
+        return
+      }
+      chunks.push(buffer)
+    })
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")))
     req.on("error", reject)
   })
 }
@@ -59,7 +80,18 @@ export function devApi(): Plugin {
             return
           }
 
-          const bodyStr = await readBody(req)
+          let bodyStr: string
+          try {
+            bodyStr = await readBody(req)
+          } catch (err) {
+            if (err instanceof BodyTooLargeError) {
+              res.statusCode = 413
+              res.setHeader("content-type", "application/json")
+              res.end(JSON.stringify({ error: "Request body too large" }))
+              return
+            }
+            throw err
+          }
           let body: ApiRequest["body"]
           try {
             body = bodyStr ? JSON.parse(bodyStr) : undefined
