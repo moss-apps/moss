@@ -1,18 +1,17 @@
-import useSWR from "swr"
-import { fetchJson, latestReleaseUrl, type GitHubRepo } from "@/lib/github"
-import type { GitHubRelease } from "@/hooks/useGitHubReleases"
+import type { GitHubRepo } from "@/lib/github"
+import { useGitHubReleases } from "@/hooks/useGitHubReleases"
 
+/**
+ * Latest regular release. The GitHub /releases/latest endpoint ignores
+ * prereleases, so it misses Flick and Latch's beta releases.
+ */
 export function useGitHubRelease(repo: GitHubRepo) {
-  const { data, error } = useSWR<GitHubRelease>(latestReleaseUrl(repo), fetchJson<GitHubRelease>, {
-    refreshInterval: 30 * 60 * 1000,
-    revalidateOnFocus: true,
-    revalidateOnReconnect: true,
-    dedupingInterval: 60 * 1000,
-  })
+  const { latestRegular, isLoading, error } = useGitHubReleases(repo)
 
   return {
-    version: data?.tag_name ?? null,
-    isLoading: !data && !error,
+    version: latestRegular?.tag_name ?? null,
+    release: latestRegular,
+    isLoading,
     error,
   }
 }

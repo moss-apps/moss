@@ -23,12 +23,14 @@ export interface AppInfo {
   tagline: string
   label: string
   description: string
+  shortDescription: string
   logo: string
   banner: string
   color: string
   playUrl: string
   releasesUrl: string
   siteUrl?: string
+  requirements: string
   features: AppFeature[]
   bullets: string[]
   mockups: string[]
@@ -41,23 +43,42 @@ export const APPS: Record<"flick" | "latch", AppInfo> = {
     slug: "latch",
     repo: "Latch",
     name: "Latch",
-    tagline: "Secure Media Vault",
-    label: "Secure vault",
+    tagline: "Private media vault",
+    label: "Encrypted vault",
     description:
-      "Your photos, videos, and documents locked behind AES-256 encryption that even we can't break. Decoy mode, biometric unlock, folder vaults, and automatic data destruction.",
+      "A private vault for photos, videos, documents, notes and passwords on Android. Hide and organize what matters, turn on AES-256 encryption when you need it, and unlock with biometrics. Local and WebDAV backups keep your data in your control.",
+    shortDescription:
+      "A private Android vault for photos, videos, documents, notes and passwords, with optional AES-256 encryption and your choice of local or WebDAV backups.",
     logo: "/assets/logos/latch_logo.svg",
     banner: "/assets/latch_banner.png",
     color: "#4F8CFF",
     playUrl:
       "https://play.google.com/store/apps/details?id=com.mossapps.locker",
     releasesUrl: "https://github.com/moss-apps/Latch/releases",
+    requirements: "Android 8+",
     features: [
-      { icon: Lock, label: "AES-256 Encryption", desc: "Military-grade file protection" },
-      { icon: EyeOff, label: "Decoy Mode", desc: "Plausible deniability layer" },
-      { icon: Timer, label: "Auto-Kill", desc: "Timed self-destruct triggers" },
-      { icon: FolderOpen, label: "Folder Vaults", desc: "Organized secure containers" },
+      {
+        icon: Lock,
+        label: "Optional AES-256",
+        desc: "AES-256-GCM encryption with an Argon2id master key when enabled",
+      },
+      {
+        icon: EyeOff,
+        label: "Decoy vault",
+        desc: "A separate vault for situations where you need to share access",
+      },
+      {
+        icon: FolderOpen,
+        label: "Organized library",
+        desc: "Folders, albums, tags, favorites and built-in viewers",
+      },
+      {
+        icon: Timer,
+        label: "Backups you own",
+        desc: "Local ZIP archives, desktop latchd or WebDAV sync",
+      },
     ],
-    bullets: ["AES-256 encryption", "Decoy mode", "Auto-kill triggers"],
+    bullets: ["Optional AES-256 encryption", "Decoy vault", "Local & WebDAV backups"],
     mockups: [
       "/assets/mockups/latch_one.png",
       "/assets/mockups/latch_two.png",
@@ -75,35 +96,54 @@ export const APPS: Record<"flick" | "latch", AppInfo> = {
       "More Settings",
     ],
     callouts: [
-      { title: "Lock Screen", description: "Biometric unlock with vault dashboard at a glance." },
-      { title: "Security Settings", description: "Configure encryption, access rules, and threat responses." },
-      { title: "Audio Player", description: "Built-in player with Flick as external output option." },
-      { title: "Gallery Vault", description: "Hide photos and doubles as a folder explorer." },
-      { title: "Folder Backup", description: "Automated backups with screenshot protection enabled." },
-      { title: "More Settings", description: "Additional preferences and advanced configuration." },
+      { title: "Lock Screen", description: "PIN, password or biometric unlock with quick access to your vault." },
+      { title: "Security Settings", description: "Encryption, decoy access and recovery options in one place." },
+      { title: "Audio Player", description: "Play vault audio in Latch or hand it to Flick." },
+      { title: "Gallery Vault", description: "Browse hidden photos and videos, or organize them into folders." },
+      { title: "Folder Backup", description: "Back up with local archives, desktop latchd or WebDAV." },
+      { title: "More Settings", description: "Screenshot protection, viewing preferences and vault controls." },
     ],
   },
   flick: {
     slug: "flick",
     repo: "Flick",
     name: "Flick",
-    tagline: "Audiophile Player",
+    tagline: "Audiophile music player",
     label: "Music player",
     description:
-      "An audiophile music player that respects your ears and your files. UAC 2.0 USB DAC support, bit-perfect lossless playback, and a minimal interface that gets out of the way.",
+      "A lossless music player for Android with a Rust audio engine. Play bit-perfect PCM and native DSD through your phone or a USB DAC, shape the sound with a 31-band parametric EQ, and keep your library on your own storage.",
+    shortDescription:
+      "A lossless Android music player with bit-perfect PCM and native DSD playback, USB DAC support, a 31-band parametric EQ and synced lyrics.",
     logo: "/assets/logos/flick_logo.svg",
     banner: "/assets/flick_banner.png",
     color: "#14B8A6",
     playUrl: "https://play.google.com/store/apps/details?id=com.mossapps.flick",
     releasesUrl: "https://github.com/moss-apps/Flick/releases",
     siteUrl: "https://www.flick-player.site/",
+    requirements: "Android 8+",
     features: [
-      { icon: AudioWaveform, label: "Lossless Playback", desc: "FLAC, ALAC, WAV, DSD" },
-      { icon: HardDrive, label: "UAC 2.0", desc: "USB Audio Class support" },
-      { icon: Headphones, label: "Hi-Res Audio", desc: "Up to 32-bit / 384kHz" },
-      { icon: Radio, label: "Gapless", desc: "Seamless album playback" },
+      {
+        icon: AudioWaveform,
+        label: "Bit-perfect playback",
+        desc: "PCM and native DSD, with DoP and exclusive AAudio output",
+      },
+      {
+        icon: HardDrive,
+        label: "USB DAC support",
+        desc: "USB Audio Class 2.0 with hi-res output up to your DAC's limits",
+      },
+      {
+        icon: Headphones,
+        label: "Sound shaping",
+        desc: "31-band parametric EQ, compressor, limiter and convolution reverb",
+      },
+      {
+        icon: Radio,
+        label: "Lyrics and library",
+        desc: "Synced lyrics, an LRC editor, and differential library sync",
+      },
     ],
-    bullets: ["UAC 2.0 DAC output", "Lossless playback", "Tactile interface"],
+    bullets: ["Bit-perfect PCM & DSD", "USB DAC support", "Local library"],
     mockups: [
       "/assets/mockups/flick_one.png",
       "/assets/mockups/flick_two.png",
@@ -121,12 +161,14 @@ export const APPS: Record<"flick" | "latch", AppInfo> = {
       "Flick Replay",
     ],
     callouts: [
-      { title: "Equalizer", description: "Fine-tune your sound with precision frequency controls." },
-      { title: "Now Playing", description: "Minimal interface that gets out of the way." },
-      { title: "Library", description: "Your collection, beautifully organized. No cloud required." },
-      { title: "Full Screen Player", description: "Immersive playback with album art and controls." },
-      { title: "UAC 2.0 Preferences", description: "USB Audio Class settings up to 32-bit / 384kHz." },
-      { title: "Flick Replay", description: "Revisit your listening history and favorite moments." },
+      { title: "Equalizer", description: "31-band parametric EQ, dynamics and convolution reverb." },
+      { title: "Now Playing", description: "Gapless playback, crossfade and waveform seeking." },
+      { title: "Library", description: "Differential sync for internal storage, SD cards and USB drives." },
+      { title: "Full Screen Player", description: "Album art and controls with synced lyrics and visualizer." },
+      { title: "UAC 2.0 Preferences", description: "Bit-perfect output to USB DACs, with DoP and native DSD." },
+      { title: "Flick Replay", description: "Listening history, ratings and Last.fm scrobbling." },
     ],
   },
 }
+
+export const APP_LIST = [APPS.flick, APPS.latch]
