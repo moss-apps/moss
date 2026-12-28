@@ -1,15 +1,15 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
-@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/google-sans-flex";
+@import "@fontsource-variable/jetbrains-mono";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: 'Geist Variable', system-ui, sans-serif;
-  --font-display: 'DM Sans', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  --font-sans: 'Google Sans Flex Variable', 'Google Sans Flex', system-ui, sans-serif;
+  --font-display: 'Google Sans Flex Variable', 'Google Sans Flex', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
   --font-heading: var(--font-display);
 
   /* Moss color tokens */
@@ -17,7 +17,7 @@
   --color-canvas-raised: #111113;
   --color-ink: #F5F5F5;
   --color-ink-muted: #8A8A90;
-  --color-ink-faint: #5A5A60;
+  --color-ink-faint: #75757D;
   --color-glass: rgba(255,255,255,0.04);
   --color-glass-border: rgba(255,255,255,0.12);
   --color-glass-hover: rgba(255,255,255,0.08);
@@ -112,10 +112,9 @@ select option {
 
 .text-label {
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--color-ink-muted);
 }
 
@@ -202,7 +201,7 @@ select option {
 }
 
 .ecosystem-cell-title {
-  font-family: "Space Grotesk Variable", "Space Grotesk", system-ui, sans-serif;
+  font-family: var(--font-display);
   font-size: 22px;
   font-weight: 500;
   line-height: 1.1;
@@ -210,7 +209,7 @@ select option {
 }
 
 .ecosystem-cell-description {
-  font-family: Inter, var(--font-sans);
+  font-family: var(--font-sans);
   font-size: 14px;
   color: var(--color-ink-muted);
 }
