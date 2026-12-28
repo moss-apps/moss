@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
-import type { Attachment } from "@/lib/announcements"
+import { attachmentUrl, type Attachment } from "@/lib/announcements"
+import { useMossStore } from "@/stores/useMossStore"
 
 // ponytail: native scroll-snap + pointer drag — no carousel lib, survives touch + mouse drag
 export function ImageSlideshow({
@@ -11,6 +12,7 @@ export function ImageSlideshow({
   className?: string
 }) {
   const scrollerRef = useRef<HTMLDivElement>(null)
+  const reducedMotion = useMossStore((s) => s.reducedMotion)
   const [index, setIndex] = useState(0)
   const isDragging = useRef(false)
   const startX = useRef(0)
@@ -21,9 +23,12 @@ export function ImageSlideshow({
       const el = scrollerRef.current
       if (!el) return
       const clamped = Math.max(0, Math.min(next, images.length - 1))
-      el.scrollTo({ left: clamped * el.clientWidth, behavior: "smooth" })
+      el.scrollTo({
+        left: clamped * el.clientWidth,
+        behavior: reducedMotion ? "auto" : "smooth",
+      })
     },
-    [images.length],
+    [images.length, reducedMotion],
   )
 
   useEffect(() => {
@@ -85,7 +90,7 @@ export function ImageSlideshow({
     const a = images[0]
     return (
       <img
-        src={a.url}
+        src={attachmentUrl(a)}
         alt={a.name}
         loading="lazy"
         className={`w-full h-auto border border-white/10 rounded-xl ${className}`}
@@ -125,7 +130,7 @@ export function ImageSlideshow({
         {images.map((a) => (
           <div key={a.path} className="min-w-full snap-center snap-always">
             <img
-              src={a.url}
+              src={attachmentUrl(a)}
               alt={a.name}
               loading="lazy"
               draggable={false}
@@ -136,36 +141,43 @@ export function ImageSlideshow({
       </div>
 
       <button
+        type="button"
         aria-label="Previous image"
         onClick={() => go(index - 1)}
         disabled={index === 0}
-        className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 grid place-items-center rounded-full bg-black/60 text-white border border-white/10 backdrop-blur-sm opacity-70 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity disabled:opacity-0 disabled:pointer-events-none"
+        className="absolute left-2 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/10 bg-black/60 text-white opacity-80 backdrop-blur-sm transition-opacity hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:pointer-events-none disabled:opacity-0 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100"
       >
-        <ChevronLeft className="w-4 h-4" />
+        <ChevronLeft className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
       </button>
       <button
+        type="button"
         aria-label="Next image"
         onClick={() => go(index + 1)}
         disabled={index === images.length - 1}
-        className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 grid place-items-center rounded-full bg-black/60 text-white border border-white/10 backdrop-blur-sm opacity-70 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity disabled:opacity-0 disabled:pointer-events-none"
+        className="absolute right-2 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/10 bg-black/60 text-white opacity-80 backdrop-blur-sm transition-opacity hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:pointer-events-none disabled:opacity-0 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100"
       >
-        <ChevronRight className="w-4 h-4" />
+        <ChevronRight className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
       </button>
 
-      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/60 border border-white/10 backdrop-blur-sm">
-        <div className="flex items-center gap-1.5" role="tablist" aria-label="Image navigation">
+      <div className="absolute bottom-1 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/10 bg-black/60 px-2 backdrop-blur-sm">
+        <div className="flex items-center" role="tablist" aria-label="Image navigation">
           {images.map((_, i) => (
             <button
               key={i}
+              type="button"
               role="tab"
               aria-label={`Go to image ${i + 1} of ${images.length}`}
               aria-selected={i === index}
               onClick={() => go(i)}
-              className={`h-1.5 rounded-full transition-all ${i === index ? "w-6 bg-white" : "w-1.5 bg-white/40 hover:bg-white/70"}`}
-            />
+              className="flex h-11 w-7 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
+            >
+              <span
+                className={`block h-1.5 rounded-full transition-colors ${i === index ? "w-5 bg-white" : "w-1.5 bg-white/40"}`}
+              />
+            </button>
           ))}
         </div>
-        <span className="ml-1 text-[10px] font-mono text-white/70 tabular-nums">
+        <span className="pr-1 text-xs font-mono text-white/75 tabular-nums">
           {index + 1} / {images.length}
         </span>
       </div>

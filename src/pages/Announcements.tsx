@@ -1,9 +1,7 @@
 import { Link } from "react-router"
-import { motion } from "framer-motion"
 import {
   ArrowLeft,
   ArrowRight,
-  Megaphone,
   AlertCircle,
   Loader2,
   Calendar,
@@ -14,14 +12,22 @@ import { ImageSlideshow } from "@/components/ImageSlideshow"
 import { PlasmaWave } from "@/components/PlasmaWave"
 import { useAnnouncements } from "@/hooks/useAnnouncements"
 import {
-  TAG_META,
-  APP_META,
+  getTagMeta,
+  getAppMeta,
+  attachmentUrl,
   excerpt,
   formatDate,
-  panelStyle,
   type Announcement,
   type Attachment,
 } from "@/lib/announcements"
+
+const cardClass = "rounded-xl border border-white/10 bg-white/[0.02] p-5 sm:p-6"
+
+const backLink =
+  "mb-6 inline-flex min-h-11 items-center gap-2 rounded-md text-sm text-[#8A8A90] transition-colors hover:text-[#F5F5F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+
+const neutralButton =
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-white/15 px-4 py-2.5 text-sm font-medium text-[#F5F5F5] transition-colors hover:bg-white/[0.07] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
 
 export function AnnouncementAttachments({ items }: { items: Attachment[] }) {
   if (!items || items.length === 0) return null
@@ -31,18 +37,20 @@ export function AnnouncementAttachments({ items }: { items: Attachment[] }) {
   return (
     <div className="mt-4 space-y-3">
       {images.length === 1 && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 gap-2 sm:max-w-md">
           {images.map((a) => (
             <a
               key={a.path}
-              href={a.url}
+              href={attachmentUrl(a)}
               target="_blank"
               rel="noopener noreferrer"
+              className="overflow-hidden rounded-lg border border-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               <img
-                src={a.url}
+                src={attachmentUrl(a)}
                 alt={a.name}
-                className="w-full aspect-video object-cover border border-white/5"
+                loading="lazy"
+                className="aspect-video w-full object-cover"
               />
             </a>
           ))}
@@ -52,9 +60,9 @@ export function AnnouncementAttachments({ items }: { items: Attachment[] }) {
       {videos.map((a) => (
         <video
           key={a.path}
-          src={a.url}
+          src={attachmentUrl(a)}
           controls
-          className="w-full border border-white/5"
+          className="w-full rounded-lg border border-white/10"
         />
       ))}
       {files.length > 0 && (
@@ -62,12 +70,12 @@ export function AnnouncementAttachments({ items }: { items: Attachment[] }) {
           {files.map((a) => (
             <li key={a.path}>
               <a
-                href={a.url}
+                href={attachmentUrl(a, true)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs text-[#8A8A90] hover:text-[#F5F5F5] border border-white/10 hover:border-white/20 transition-colors"
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/10 px-3 text-xs text-[#8A8A90] transition-colors hover:border-white/20 hover:text-[#F5F5F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
               >
-                <FileText className="w-3 h-3" />
+                <FileText className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                 {a.name}
               </a>
             </li>
@@ -79,74 +87,60 @@ export function AnnouncementAttachments({ items }: { items: Attachment[] }) {
 }
 
 function AnnouncementCard({ item }: { item: Announcement }) {
-  const tagMeta = TAG_META[item.tag]
-  const appMeta = APP_META[item.app]
+  const tagMeta = getTagMeta(item.tag)
+  const appMeta = getAppMeta(item.app)
 
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2 }}
-      className="relative py-6 sm:py-8 px-0 sm:px-8"
-      style={{
-        ...panelStyle,
-        backgroundImage:
-          "radial-gradient(circle, rgba(255,255,255,0.03) 1px, transparent 1px)",
-        backgroundSize: "24px 24px",
-      }}
-    >
-      <div className="flex items-center gap-3 flex-wrap mb-4">
-        <span
-          className="px-2.5 py-1 font-mono text-xs"
-          style={{ color: tagMeta.color }}
-        >
+    <article className={cardClass}>
+      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <span className="font-mono text-xs" style={{ color: tagMeta.color }}>
           {tagMeta.label}
         </span>
         {item.pinned && (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider text-[var(--accent)]">
-            <Pin className="w-3 h-3" />
+          <span className="inline-flex items-center gap-1.5 text-xs text-[#8A8A90]">
+            <Pin className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
             Pinned
           </span>
         )}
         <span className="inline-flex items-center gap-1.5 text-xs text-[#8A8A90]">
-          <Calendar className="w-3 h-3" />
+          <Calendar className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
           {formatDate(item.date)}
         </span>
         {appMeta.logo && (
           <span className="inline-flex items-center gap-1.5 text-xs text-[#8A8A90]">
-            <img src={appMeta.logo} alt="" className="w-3.5 h-3.5" />
+            <img src={appMeta.logo} alt="" className="h-3.5 w-3.5" />
             {appMeta.label}
           </span>
         )}
       </div>
 
-      <h2 className="font-display text-xl sm:text-2xl font-medium tracking-tight text-[#F5F5F5] mb-4">
+      <h2 className="mb-3 font-display text-xl font-medium tracking-tight text-[#F5F5F5] sm:text-2xl">
         <Link
           to={`/announcements/${item.id}`}
-          className="hover:text-[var(--accent)] transition-colors"
+          className="rounded-sm transition-colors hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
         >
           {item.title}
         </Link>
       </h2>
 
       {item.body && (
-        <p className="text-sm text-[#8A8A90] leading-relaxed line-clamp-3">
+        <p className="line-clamp-3 text-sm leading-relaxed text-[#8A8A90]">
           {excerpt(item.body)}
         </p>
       )}
 
-      <div className="mt-4">
+      <div className="mt-3">
         <Link
           to={`/announcements/${item.id}`}
-          className="inline-flex items-center gap-1.5 text-xs font-mono text-[var(--accent)] hover:underline transition-colors"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm text-[var(--accent)] transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
         >
           Read more
-          <ArrowRight className="w-3 h-3" />
+          <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
         </Link>
       </div>
 
       <AnnouncementAttachments items={item.attachments ?? []} />
-    </motion.article>
+    </article>
   )
 }
 
@@ -162,57 +156,47 @@ export function Announcements() {
       />
       <PlasmaWave />
       <div className="relative z-10 max-w-3xl mx-auto">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-2 mb-6 text-sm text-[#8A8A90] hover:text-[#F5F5F5] transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
+        <Link to="/" className={backLink}>
+          <ArrowLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
           Back to Moss
         </Link>
 
         <div className="mb-8 sm:mb-10">
-          <div className="flex items-center gap-3 mb-3">
-            <Megaphone className="w-6 h-6 text-[var(--accent)]" />
-            <h1 className="font-display text-4xl sm:text-5xl font-medium tracking-tight text-[#F5F5F5]">
-              Announcements
-            </h1>
-          </div>
-          <p className="text-[#8A8A90] max-w-xl leading-relaxed">
-            News, updates, and notices from across the Moss ecosystem.
+          <h1 className="mb-3 font-display text-4xl font-medium tracking-tight text-[#F5F5F5] sm:text-5xl">
+            Announcements
+          </h1>
+          <p className="max-w-xl leading-relaxed text-[#8A8A90]">
+            Release notes, project updates and notices from Moss.
           </p>
         </div>
 
         {!configured && !isLoading && (
-          <div className="p-8 text-center" style={panelStyle}>
+          <div className={`${cardClass} text-center`}>
             <p className="text-[#8A8A90]">Announcements are not configured.</p>
           </div>
         )}
 
         {isLoading && (
-          <div className="flex flex-col items-center justify-center py-24 gap-4">
-            <Loader2 className="w-8 h-8 text-[var(--accent)] animate-spin" />
+          <div className="flex flex-col items-center justify-center gap-4 py-24">
+            <Loader2 className="h-7 w-7 animate-spin text-[var(--accent)]" aria-hidden="true" />
             <p className="text-sm text-[#8A8A90]">Loading announcements…</p>
           </div>
         )}
 
         {!isLoading && error && (
-          <div className="p-8 text-center" style={panelStyle}>
-            <AlertCircle className="w-10 h-10 text-red-400 mx-auto mb-4" />
-            <h2 className="font-display text-xl text-[#F5F5F5] mb-2">
-              Couldn&apos;t load announcements
+          <div className={`${cardClass} text-center`}>
+            <AlertCircle className="mx-auto mb-4 h-8 w-8 text-red-400" aria-hidden="true" />
+            <h2 className="mb-2 font-display text-xl font-medium text-[#F5F5F5]">
+              Could not load announcements
             </h2>
-            <p className="text-sm text-[#8A8A90] max-w-md mx-auto mb-6">
+            <p className="mx-auto mb-6 max-w-md text-sm leading-relaxed text-[#8A8A90]">
               The announcement service may be temporarily unavailable. Try
               again in a moment.
             </p>
             <button
+              type="button"
               onClick={() => window.location.reload()}
-              className="px-4 py-2 text-sm text-[#8A8A90] hover:text-[#F5F5F5] transition-all"
-              style={{
-                border: "1px solid transparent",
-                borderImage:
-                  "linear-gradient(to right, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.15) 50%, rgba(255,255,255,0.06) 100%) 1",
-              }}
+              className={neutralButton}
             >
               Retry
             </button>
@@ -220,13 +204,13 @@ export function Announcements() {
         )}
 
         {!isLoading && !error && configured && items.length === 0 && (
-          <div className="p-8 text-center" style={panelStyle}>
+          <div className={`${cardClass} text-center`}>
             <p className="text-[#8A8A90]">No announcements yet.</p>
           </div>
         )}
 
         {!isLoading && !error && items.length > 0 && (
-          <div className="space-y-6">
+          <div className="space-y-4">
             {items.map((item) => (
               <AnnouncementCard key={item.id} item={item} />
             ))}
