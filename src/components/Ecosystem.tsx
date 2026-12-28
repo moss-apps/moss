@@ -1,26 +1,15 @@
-import { motion } from "framer-motion"
-import { ArrowRight, Download, ExternalLink } from "lucide-react"
+import { Link } from "react-router"
+import { ArrowRight, Download, ExternalLink, Smartphone } from "lucide-react"
 import AcidSquares from "./AcidSquares"
 import { useMossStore } from "@/stores/useMossStore"
 import { useIsMobile } from "@/hooks/useIsMobile"
+import { APP_LIST } from "@/lib/apps"
 
-const container = {
-  hidden: { opacity: 0 },
-  show: {
-    opacity: 1,
-    transition: { staggerChildren: 0.12 },
-  },
-}
+const primaryButton =
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#F5F5F5] px-4 py-2.5 text-sm font-medium text-[#0A0A0B] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
 
-const item = {
-  hidden: { opacity: 0, y: 24 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.5 } },
-}
-
-const features = {
-  latch: ["AES-256 encryption", "Decoy mode", "Auto-kill triggers"],
-  flick: ["UAC 2.0 DAC output", "Lossless playback", "Tactile interface"],
-}
+const secondaryButton =
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-white/15 px-4 py-2.5 text-sm font-medium text-[#F5F5F5] transition-colors hover:bg-white/[0.07] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
 
 export function Ecosystem() {
   const isMobile = useIsMobile()
@@ -31,59 +20,29 @@ export function Ecosystem() {
   return (
     <section
       id="ecosystem"
-      className="relative py-16 md:py-20 lg:py-32 px-4 md:px-6 overflow-hidden"
+      className="relative overflow-hidden px-4 py-16 sm:px-6 md:py-20 lg:py-28"
     >
-      {/* Dot-grid texture — 2px dots, 16px spacing, 3% opacity */}
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          backgroundImage:
-            "radial-gradient(circle, rgba(255,255,255,0.03) 1px, transparent 1px)",
-          backgroundSize: "16px 16px",
-        }}
-      />
-      {/* Radial accent glow */}
-      <div
-        className="absolute left-1/2 top-1/3 -translate-x-1/2 w-[600px] h-[600px] max-w-full pointer-events-none"
-        style={{
-          background:
-            "radial-gradient(circle, rgba(20,184,166,0.08) 0%, transparent 70%)",
-        }}
-      />
-
-      <div className="max-w-7xl mx-auto relative">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-100px" }}
-          transition={{ duration: 0.6 }}
-          className="mb-16 text-center"
-        >
+      <div className="relative mx-auto max-w-7xl">
+        <div className="mx-auto mb-12 max-w-2xl text-center md:mb-16">
           <h2 className="text-display text-[clamp(2rem,5vw,4rem)] text-[#F5F5F5]">
-            One secure backbone.
+            A private vault.
             <br />
-            <span className="text-[#8A8A90]">Two powerful apps.</span>
+            <span className="text-[#8A8A90]">A careful music player.</span>
           </h2>
-          <p className="mt-5 text-sm text-[#8A8A90] max-w-md mx-auto leading-relaxed">
-            Two standalone apps, one shared security core. Move files between
-            them without ever leaving an encrypted session.
+          <p className="mx-auto mt-5 max-w-xl leading-relaxed text-[#8A8A90]">
+            Latch keeps photos, videos and documents out of sight. Flick plays
+            lossless music through your phone or USB DAC. Both work with files
+            you already own, and Latch can hand audio to Flick when you want to
+            listen.
           </p>
-        </motion.div>
+        </div>
 
-        {/* Tiled panel — one square, subdivided; animated shader background */}
-        <motion.div
-          variants={container}
-          initial="hidden"
-          whileInView="show"
-          viewport={{ once: true, margin: "-100px" }}
-          className="relative brutal-border overflow-hidden md:max-w-4xl mx-auto"
-        >
+        <div className="relative mx-auto max-w-5xl overflow-hidden rounded-xl border border-white/10">
           {showShader && (
-            <div className="absolute inset-0 pointer-events-none">
+            <div className="pointer-events-none absolute inset-0">
               <AcidSquares
                 detail="low"
-                opacity={0.45}
+                opacity={0.38}
                 color1="#14B8A6"
                 color2="#0EA5E9"
                 color3="#5EEAD4"
@@ -92,119 +51,78 @@ export function Ecosystem() {
               />
             </div>
           )}
-          {/* Scrim for legibility */}
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0A0A0B]/40 via-[#0A0A0B]/50 to-[#0A0A0B]/65 pointer-events-none" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0A0A0B]/55 via-[#0A0A0B]/65 to-[#0A0A0B]/80" />
 
-          <div className="relative grid grid-cols-1 md:grid-cols-2 divide-y divide-white/15 md:divide-y-0 md:divide-x">
-            {/* Latch tile */}
-            <motion.div
-              variants={item}
-              className="relative p-8 md:p-10 hover:bg-white/[0.05] transition-colors flex flex-col"
-            >
-              <div className="relative flex flex-col h-full">
-                <img
-                  src="/assets/logos/latch_logo.svg"
-                  alt="Latch"
-                  className="h-6 w-auto mb-6 block max-w-full"
-                />
-                <span className="text-label inline-block mb-4">Secure vault</span>
-                <h3 className="font-display text-2xl text-[#F5F5F5] mb-3">
-                  Latch
+          <div className="relative grid grid-cols-1 divide-y divide-white/10 md:grid-cols-2 md:divide-x md:divide-y-0">
+            {APP_LIST.map((app) => (
+              <article key={app.slug} className="flex flex-col p-6 sm:p-8 lg:p-10">
+                <div className="mb-5 flex items-center gap-3">
+                  <img src={app.logo} alt="" className="h-7 w-7" />
+                  <span className="text-label">{app.label}</span>
+                </div>
+                <h3 className="mb-3 font-display text-2xl font-medium text-[#F5F5F5] sm:text-3xl">
+                  {app.name}
                 </h3>
-                <p className="text-sm text-[#C5C5CA] leading-relaxed mb-5">
-                  A secure media vault. Your files stay encrypted at rest, decoys
-                  cover your tracks, and triggers wipe on demand.
+                <p className="mb-5 max-w-md text-[15px] leading-relaxed text-[#C5C5CA]">
+                  {app.description}
                 </p>
-                <ul className="space-y-2 mb-7">
-                  {features.latch.map((f) => (
+                <ul className="mb-7 space-y-2">
+                  {app.bullets.map((bullet) => (
                     <li
-                      key={f}
+                      key={bullet}
                       className="flex items-center gap-2.5 text-sm text-[#C5C5CA]"
                     >
-                      <span className="w-1 h-1 rounded-full bg-[var(--accent)]" />
-                      {f}
+                      <span
+                        className="h-1.5 w-1.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: app.color }}
+                        aria-hidden="true"
+                      />
+                      {bullet}
                     </li>
                   ))}
                 </ul>
                 <div className="mt-auto flex flex-wrap items-center gap-3">
                   <a
-                    href="https://play.google.com/store/apps/details?id=com.mossapps.locker"
+                    href={app.playUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm text-[#0A0A0B] bg-[var(--accent)] hover:brightness-110 transition-[filter]"
+                    className={primaryButton}
                   >
-                    Google Play <ArrowRight className="w-4 h-4" />
+                    <Smartphone className="h-4 w-4" aria-hidden="true" />
+                    Google Play
                   </a>
                   <a
-                    href="https://github.com/moss-apps/Latch/releases"
+                    href={app.releasesUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm text-[#F5F5F5] hover:bg-white/10 border border-white/15 transition-colors"
+                    className={secondaryButton}
                   >
-                    <Download className="w-4 h-4" /> Releases
+                    <Download className="h-4 w-4" aria-hidden="true" />
+                    Releases
                   </a>
-                </div>
-              </div>
-            </motion.div>
-
-            {/* Flick tile */}
-            <motion.div
-              variants={item}
-              className="relative p-8 md:p-10 hover:bg-white/[0.05] transition-colors flex flex-col"
-            >
-              <div className="relative flex flex-col h-full">
-                <img
-                  src="/assets/logos/flick_logo.svg"
-                  alt="Flick"
-                  className="h-6 w-auto mb-6 block max-w-full"
-                />
-                <span className="text-label inline-block mb-4">Music player</span>
-                <h3 className="font-display text-2xl text-[#F5F5F5] mb-3">Flick</h3>
-                <p className="text-sm text-[#C5C5CA] leading-relaxed mb-5">
-                  An audiophile-grade music player built for focused listening.
-                  Clean signal path, no clutter, no noise.
-                </p>
-                <ul className="space-y-2 mb-7">
-                  {features.flick.map((f) => (
-                    <li
-                      key={f}
-                      className="flex items-center gap-2.5 text-sm text-[#C5C5CA]"
+                  {app.siteUrl && (
+                    <a
+                      href={app.siteUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 text-sm text-[#C5C5CA] transition-colors hover:text-[#F5F5F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                     >
-                      <span className="w-1 h-1 rounded-full bg-[var(--accent)]" />
-                      {f}
-                    </li>
-                  ))}
-                </ul>
-                <div className="mt-auto flex flex-wrap items-center gap-3">
-                  <a
-                    href="https://play.google.com/store/apps/details?id=com.mossapps.flick"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm text-[#0A0A0B] bg-[var(--accent)] hover:brightness-110 transition-[filter]"
-                  >
-                    Google Play <ArrowRight className="w-4 h-4" />
-                  </a>
-                  <a
-                    href="https://www.flick-player.site/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm text-[#F5F5F5] hover:bg-white/10 border border-white/15 transition-colors"
-                  >
-                    <ExternalLink className="w-4 h-4" /> Visit site
-                  </a>
-                  <a
-                    href="https://github.com/moss-apps/Flick/releases"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm text-[#F5F5F5] hover:bg-white/10 border border-white/15 transition-colors"
-                  >
-                    <Download className="w-4 h-4" /> Releases
-                  </a>
+                      <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                      Official site
+                    </a>
+                  )}
                 </div>
-              </div>
-            </motion.div>
+                <Link
+                  to={`/${app.slug}`}
+                  className="mt-4 inline-flex min-h-11 w-fit items-center gap-2 text-sm text-[#C5C5CA] underline decoration-white/25 underline-offset-4 transition-colors hover:text-[#F5F5F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                >
+                  More about {app.name}
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </article>
+            ))}
           </div>
-        </motion.div>
+        </div>
       </div>
     </section>
   )

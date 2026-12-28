@@ -1,35 +1,24 @@
-import { motion } from "framer-motion"
 import type { LucideIcon } from "lucide-react"
-import { Code2, Heart, Globe, Mail } from "lucide-react"
+import { Code2, HardDrive, Heart, Mail } from "lucide-react"
 import AcidSquares from "./AcidSquares"
 import { useMossStore } from "@/stores/useMossStore"
 import { useIsMobile } from "@/hooks/useIsMobile"
-
-const container = {
-  hidden: { opacity: 0 },
-  show: { opacity: 1, transition: { staggerChildren: 0.1 } },
-}
-
-const item = {
-  hidden: { opacity: 0, y: 20 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.5 } },
-}
 
 const principles: { icon: LucideIcon; title: string; body: string }[] = [
   {
     icon: Code2,
     title: "Open source",
-    body: "Every line is inspectable, forkable, and improvable. Security through obscurity is no security at all.",
+    body: "Flick and Latch are developed in the open. You can read the code, report issues and follow each release on GitHub.",
   },
   {
     icon: Heart,
-    title: "User first",
-    body: "No ads. No analytics. No data collection. Your device, your files, your experience. We don't want your data.",
+    title: "No ads or tracking",
+    body: "No advertising, no attention loop and no selling your data. Flick has no ads, premium tier or telemetry, and Latch is built to work without an account.",
   },
   {
-    icon: Globe,
-    title: "Accessible",
-    body: "Performance mode, reduced motion, and high-contrast options built in from day one. Design for everyone.",
+    icon: HardDrive,
+    title: "Your files stay yours",
+    body: "Flick plays music from local storage, SD cards and USB drives. Latch keeps your vault on your device, with backups to local files, desktop latchd or WebDAV.",
   },
 ]
 
@@ -42,60 +31,26 @@ export function Ethos() {
   return (
     <section
       id="ethos"
-      className="relative py-16 md:py-20 lg:py-32 px-4 md:px-6 overflow-hidden"
+      className="relative overflow-hidden px-4 py-16 sm:px-6 md:py-20 lg:py-28"
     >
-      {/* Dot-grid texture — 2px dots, 16px spacing, 3% opacity */}
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          backgroundImage:
-            "radial-gradient(circle, rgba(255,255,255,0.03) 1px, transparent 1px)",
-          backgroundSize: "16px 16px",
-        }}
-      />
-      {/* Radial accent glow */}
-      <div
-        className="absolute left-1/2 top-1/3 -translate-x-1/2 w-[600px] h-[600px] max-w-full pointer-events-none"
-        style={{
-          background:
-            "radial-gradient(circle, rgba(20,184,166,0.07) 0%, transparent 70%)",
-        }}
-      />
-
-      <div className="max-w-7xl mx-auto relative">
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-80px" }}
-          transition={{ duration: 0.5 }}
-          className="mb-14 md:mb-16 text-center"
-        >
-          <h2 className="text-display text-[clamp(1.75rem,4vw,3rem)] text-[#F5F5F5]">
-            Open source. Free forever.
-            <span className="text-[#8A8A90]">
-              {" "}
-              No ads, no tracking, no compromise.
-            </span>
+      <div className="relative mx-auto max-w-7xl">
+        <div className="mx-auto mb-12 max-w-2xl text-center md:mb-16">
+          <h2 className="text-display text-[clamp(1.85rem,4.5vw,3.25rem)] text-[#F5F5F5]">
+            Open source. Free to use.
+            <span className="text-[#8A8A90]"> Respectful by design.</span>
           </h2>
-          <p className="mt-5 text-sm text-[#8A8A90] max-w-md mx-auto leading-relaxed">
-            Every Moss app answers to three rules before it ships. None of them
-            are optional.
+          <p className="mx-auto mt-5 max-w-lg leading-relaxed text-[#8A8A90]">
+            Moss makes tools for private files and careful listening. These are
+            the choices behind them.
           </p>
-        </motion.div>
+        </div>
 
-        {/* One panel: three principle tiles + merged manifesto, shared shader bg */}
-        <motion.div
-          variants={container}
-          initial="hidden"
-          whileInView="show"
-          viewport={{ once: true, margin: "-60px" }}
-          className="relative brutal-border overflow-hidden"
-        >
+        <div className="relative overflow-hidden rounded-xl border border-white/10">
           {showShader && (
-            <div className="absolute inset-0 pointer-events-none">
+            <div className="pointer-events-none absolute inset-0">
               <AcidSquares
                 detail="low"
-                opacity={0.4}
+                opacity={0.34}
                 color1="#14B8A6"
                 color2="#0EA5E9"
                 color3="#5EEAD4"
@@ -104,61 +59,53 @@ export function Ethos() {
               />
             </div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0A0A0B]/40 via-[#0A0A0B]/50 to-[#0A0A0B]/65 pointer-events-none" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0A0A0B]/60 via-[#0A0A0B]/70 to-[#0A0A0B]/85" />
 
           <div className="relative">
-            {/* Three principle tiles */}
-            <div className="grid grid-cols-1 md:grid-cols-3 divide-y divide-white/15 md:divide-y-0 md:divide-x border-b border-white/15">
-              {principles.map((p) => (
-                <motion.div
-                  key={p.title}
-                  variants={item}
-                  className="relative p-8 hover:bg-white/[0.05] transition-colors"
-                >
-                  <div className="inline-flex items-center justify-center w-11 h-11 rounded-lg bg-[var(--accent)]/15 border border-[var(--accent)]/30 mb-6">
-                    <p.icon
-                      size={20}
-                      strokeWidth={1.5}
-                      className="text-[var(--accent)]"
-                    />
-                  </div>
-                  <h3 className="font-display text-xl text-[#F5F5F5] mb-3">
-                    {p.title}
+            <div className="grid grid-cols-1 divide-y divide-white/10 border-b border-white/10 md:grid-cols-3 md:divide-x md:divide-y-0">
+              {principles.map((principle) => (
+                <article key={principle.title} className="p-6 sm:p-8">
+                  <principle.icon
+                    className="mb-5 h-5 w-5 text-[var(--accent)]"
+                    aria-hidden="true"
+                  />
+                  <h3 className="mb-3 font-display text-xl font-medium text-[#F5F5F5]">
+                    {principle.title}
                   </h3>
-                  <p className="text-sm text-[#C5C5CA] leading-relaxed">
-                    {p.body}
+                  <p className="text-sm leading-relaxed text-[#C5C5CA]">
+                    {principle.body}
                   </p>
-                </motion.div>
+                </article>
               ))}
             </div>
 
-            {/* Manifesto — merged into the same panel */}
-            <div className="relative p-8 md:p-10 lg:p-12">
-              <div className="absolute top-0 right-0 w-48 h-48 dot-pattern opacity-[0.07] pointer-events-none" />
-              <div className="relative max-w-2xl">
-                <div className="text-sm font-medium text-[var(--accent)] mb-6">
-                  Manifesto
+            <div className="p-6 sm:p-8 md:p-10 lg:p-12">
+              <div className="max-w-2xl">
+                <p className="mb-4 text-label text-[var(--accent)]">
+                  Why Moss exists
+                </p>
+                <div className="space-y-4">
+                  <p className="text-base leading-relaxed text-[#C5C5CA] md:text-lg">
+                    We build tools we want to use: software that works with local
+                    files, respects your device and does not depend on an account
+                    or an attention loop.
+                  </p>
+                  <p className="text-base leading-relaxed text-[#C5C5CA] md:text-lg">
+                    Releases are developed in the open. When something is still a
+                    test build, we label it clearly. Flick Nightly sits beside
+                    regular releases as an optional channel, not a replacement
+                    for them.
+                  </p>
+                  <p className="font-display text-xl leading-snug text-[#F5F5F5] md:text-2xl">
+                    Software should respect your files, your device and your
+                    attention.
+                  </p>
                 </div>
-                <blockquote className="space-y-4">
-                  <p className="text-base md:text-lg text-[#C5C5CA] leading-relaxed">
-                    We build tools we want to use. Tools that respect the user.
-                    Tools that don&apos;t phone home, don&apos;t sell attention,
-                    and don&apos;t treat privacy as a premium feature.
-                  </p>
-                  <p className="text-base md:text-lg text-[#C5C5CA] leading-relaxed">
-                    Moss is not a startup. It is a statement.
-                  </p>
-                  <p className="font-display text-xl md:text-2xl text-[#F5F5F5] leading-snug">
-                    Software can be pretty, secure, and free all at once.
-                  </p>
-                </blockquote>
                 <div className="mt-8 flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-[var(--accent)]/15 border border-[var(--accent)]/30 flex items-center justify-center">
-                    <Mail className="w-4 h-4 text-[var(--accent)]" />
-                  </div>
+                  <Mail className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
                   <a
                     href="mailto:moss_apps@proton.me"
-                    className="text-sm text-[var(--accent)] hover:underline"
+                    className="inline-flex min-h-11 items-center text-sm text-[#C5C5CA] underline decoration-white/25 underline-offset-4 transition-colors hover:text-[#F5F5F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                   >
                     moss_apps@proton.me
                   </a>
@@ -166,7 +113,7 @@ export function Ethos() {
               </div>
             </div>
           </div>
-        </motion.div>
+        </div>
       </div>
     </section>
   )

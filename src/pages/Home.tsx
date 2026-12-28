@@ -4,20 +4,17 @@ import { DiagonalMockupShowcase } from "@/components/DiagonalMockupShowcase"
 import { BrokenGridIntegration } from "@/components/BrokenGridIntegration"
 import { Ethos } from "@/components/Ethos"
 import { useGitHubRelease } from "@/hooks/useGitHubRelease"
-import { APPS } from "@/lib/apps"
+import { APPS, type AppInfo } from "@/lib/apps"
+
+function showcaseInfo(app: AppInfo, version: string | null) {
+  return version
+    ? `${app.name} ${version} / ${app.requirements} / Open source`
+    : `${app.name} / ${app.requirements} / Open source`
+}
 
 export function Home() {
   const latchVersion = useGitHubRelease("Latch").version
   const flickVersion = useGitHubRelease("Flick").version
-
-  const latchInfoText = latchVersion
-    ? `Latch ${latchVersion} / Android 8+ / Open Source`
-    : "Latch / All Free / Android 8+ / Open Source"
-
-  const flickInfoText = flickVersion
-    ? `Flick ${flickVersion} / Android 8+ / Open Source`
-    : "Flick v0.16.0-beta.1 / Android 8+ / Open Source"
-
   const { latch, flick } = APPS
 
   return (
@@ -29,7 +26,7 @@ export function Home() {
         appName={latch.name}
         logoSrc={latch.logo}
         headerLabel={`${latch.name} / ${latch.tagline}`}
-        infoText={latchInfoText}
+        infoText={showcaseInfo(latch, latchVersion)}
         mockups={latch.mockups}
         screenNames={latch.screenNames}
         callouts={latch.callouts}
@@ -39,7 +36,7 @@ export function Home() {
         appName={flick.name}
         logoSrc={flick.logo}
         headerLabel={`${flick.name} / ${flick.tagline}`}
-        infoText={flickInfoText}
+        infoText={showcaseInfo(flick, flickVersion)}
         mockups={flick.mockups}
         screenNames={flick.screenNames}
         callouts={flick.callouts}

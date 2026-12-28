@@ -309,13 +309,13 @@ export function DiagonalMockupShowcase({
         <div className="max-w-lg md:max-w-xl mx-auto">
           {/* Header */}
           <motion.div
-            initial={{ opacity: 0, y: 16 }}
+            initial={reducedMotion ? false : { opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-60px" }}
-            transition={{ duration: 0.5 }}
+            transition={{ duration: reducedMotion ? 0 : 0.5 }}
             className="mb-14 text-center relative z-10"
           >
-            <div className="text-sm font-sans font-medium text-[var(--accent)] mb-3">
+            <div className="text-sm font-sans font-medium text-ink-muted mb-3">
               {headerLabel}
             </div>
           </motion.div>
@@ -325,8 +325,8 @@ export function DiagonalMockupShowcase({
             <div className="relative">
               <img
                 src={logoSrc}
-                alt={appName}
-                className="h-70 md:h-80 metallic-paint opacity-30"
+                alt=""
+                className="h-72 md:h-80 metallic-paint opacity-30"
               />
               {/* Gradient overlay: transparent at bottom, 70% black at top */}
               <div
@@ -340,16 +340,27 @@ export function DiagonalMockupShowcase({
           </div>
 
           {/* Carousel */}
-          <div className="relative z-10">
+          <div
+            className="relative z-10"
+            role="region"
+            aria-roledescription="carousel"
+            aria-label={`${appName} screens`}
+          >
             {/* Slides viewport */}
             <div className="relative overflow-hidden">
+              <p className="sr-only" aria-live="polite">
+                {screenNames[carouselIndex]}, screen {carouselIndex + 1} of {mockups.length}
+              </p>
               <AnimatePresence mode="popLayout" initial={false}>
                 <motion.div
                   key={carouselIndex}
-                  initial={{ opacity: 0, x: direction * 80 }}
+                  initial={reducedMotion ? false : { opacity: 0, x: direction * 80 }}
                   animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -direction * 80 }}
-                  transition={{ duration: 0.35, ease: [0.25, 0.15, 0.0, 1.0] }}
+                  exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -direction * 80 }}
+                  transition={{
+                    duration: reducedMotion ? 0 : 0.35,
+                    ease: [0.25, 0.15, 0.0, 1.0],
+                  }}
                   drag="x"
                   dragConstraints={{ left: 0, right: 0 }}
                   dragElastic={0.15}
@@ -394,40 +405,47 @@ export function DiagonalMockupShowcase({
             {mockups.length > 1 && (
               <>
                 <button
+                  type="button"
                   onClick={() => paginate(-1)}
-                  className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-2 w-8 h-8 flex items-center justify-center rounded-full glass text-[#8A8A90] hover:text-[#F5F5F5] transition-colors active:scale-95"
+                  className="absolute left-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full glass text-ink-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                   aria-label="Previous screen"
                 >
-                  <ChevronLeft className="w-4 h-4" />
+                  <ChevronLeft className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
                 </button>
                 <button
+                  type="button"
                   onClick={() => paginate(1)}
-                  className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-2 w-8 h-8 flex items-center justify-center rounded-full glass text-[#8A8A90] hover:text-[#F5F5F5] transition-colors active:scale-95"
+                  className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full glass text-ink-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                   aria-label="Next screen"
                 >
-                  <ChevronRight className="w-4 h-4" />
+                  <ChevronRight className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
                 </button>
               </>
             )}
 
             {/* Dot indicator */}
             {mockups.length > 1 && (
-              <div className="flex items-center justify-center gap-2 mt-6">
+              <div className="mt-2 flex items-center justify-center gap-0">
                 {mockups.map((_, i) => (
                   <button
                     key={i}
+                    type="button"
                     onClick={() => {
                       setDirection(i >= carouselIndex ? 1 : -1);
                       setPage(i);
                     }}
-                    className={`rounded-full transition-all ${
-                      i === carouselIndex
-                        ? "w-5 h-1.5 bg-[var(--accent)]"
-                        : "w-1.5 h-1.5 bg-white/20 hover:bg-white/35"
-                    }`}
-                    aria-label={`Go to screen ${i + 1}`}
+                    className="flex h-11 w-8 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                    aria-label={`Go to screen ${i + 1}: ${screenNames[i] ?? ""}`}
                     aria-current={i === carouselIndex ? "true" : undefined}
-                  />
+                  >
+                    <span
+                      className={`block h-1.5 rounded-full transition-colors ${
+                        i === carouselIndex
+                          ? "w-5 bg-[var(--accent)]"
+                          : "w-1.5 bg-white/25"
+                      }`}
+                    />
+                  </button>
                 ))}
               </div>
             )}
@@ -437,24 +455,26 @@ export function DiagonalMockupShowcase({
           {callouts[carouselIndex] && (
             <motion.div
               key={`desc-${carouselIndex}`}
-              initial={{ opacity: 0, y: 8 }}
+              initial={reducedMotion ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3 }}
-              className="mt-8 text-center max-w-[260px] md:max-w-[320px] mx-auto"
+              transition={{ duration: reducedMotion ? 0 : 0.3 }}
+              className="mt-4 text-center max-w-[280px] md:max-w-[340px] mx-auto"
             >
-              <h4 className="font-display text-sm text-[#F5F5F5] mb-1.5">
-                // {String(carouselIndex + 1).padStart(2, "0")} —{" "}
+              <h4 className="font-display text-base text-ink mb-1.5">
+                <span className="mr-2 font-mono text-xs text-ink-faint">
+                  {String(carouselIndex + 1).padStart(2, "0")}
+                </span>
                 {callouts[carouselIndex].title}
               </h4>
-              <p className="text-xs text-[#8A8A90] leading-relaxed">
+              <p className="text-sm text-ink-muted leading-relaxed">
                 {callouts[carouselIndex].description}
               </p>
             </motion.div>
           )}
 
           {/* Info block */}
-          <div className="mt-16 pt-6 border-t border-[rgba(255,255,255,0.08)] text-center">
-            <p className="text-sm font-sans font-medium text-[#8A8A90]">{infoText}</p>
+          <div className="mt-12 border-t border-white/10 pt-6 text-center">
+            <p className="text-sm font-sans font-medium text-ink-muted">{infoText}</p>
           </div>
         </div>
       </section>
@@ -468,7 +488,7 @@ export function DiagonalMockupShowcase({
     <section
       ref={sectionRef}
       id={id}
-      className="relative h-screen overflow-hidden"
+      className="relative h-svh min-h-[600px] overflow-hidden"
     >
       {/* Faint dot-grid background */}
       <div className="absolute inset-0 dot-pattern opacity-[0.04]" />
@@ -594,7 +614,7 @@ export function DiagonalMockupShowcase({
               <h4 className="text-[clamp(12px,0.85vw,14px)] font-sans font-medium text-[#F5F5F5] mb-1">
                 {callout.title}
               </h4>
-              <p className="text-[clamp(10px,0.72vw,12px)] text-[#8A8A90] leading-relaxed">
+              <p className="text-[clamp(11px,0.72vw,12px)] text-[#8A8A90] leading-relaxed">
                 {callout.description}
               </p>
             </div>
