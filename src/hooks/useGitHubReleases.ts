@@ -1,27 +1,8 @@
 import useSWR from "swr"
-import { fetchJson, releasesUrl, type GitHubRepo } from "@/lib/github"
+import { fetchJson, releasesUrl, type GitHubRelease, type GitHubRepo } from "@/lib/github"
+import { splitReleases } from "@/lib/releases"
 
-export interface GitHubRelease {
-  id: number
-  tag_name: string
-  name: string | null
-  body: string | null
-  published_at: string
-  prerelease: boolean
-  draft: boolean
-  html_url: string
-  author: {
-    login: string
-    avatar_url: string
-    html_url: string
-  }
-  assets: {
-    id: number
-    name: string
-    download_count: number
-    created_at: string
-  }[]
-}
+export type { GitHubRelease } from "@/lib/github"
 
 export function useGitHubReleases(repo: GitHubRepo) {
   const { data, error, isLoading } = useSWR<GitHubRelease[]>(
@@ -35,12 +16,21 @@ export function useGitHubReleases(repo: GitHubRepo) {
     },
   )
 
-  const releases = (Array.isArray(data) ? data : [])
-    .filter((r) => !r.draft)
-    .sort((a, b) => new Date(b.published_at).getTime() - new Date(a.published_at).getTime())
+  const { regular, nightly } = splitReleases(
+    repo,
+    Array.isArray(data) ? data : [],
+  )
 
   return {
-    releases,
+    /** All public releases, newest first, including Nightly builds. */
+    releases: [...regular, ...nightly].sort(
+      (a, b) =>
+        new Date(b.published_at).getTime() - new Date(a.published_at).getTime(),
+    ),
+    regularReleases: regular,
+    nightlyReleases: nightly,
+    latestRegular: regular[0] ?? null,
+    latestNightly: nightly[0] ?? null,
     isLoading,
     error,
   }

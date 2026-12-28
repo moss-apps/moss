@@ -38,9 +38,9 @@ export function Layout() {
       <ScrollToTop />
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:bg-[var(--accent)] focus:text-[#0A0A0B] focus:text-sm focus:font-medium focus:rounded-md"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[110] focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-lg focus:bg-[#F5F5F5] focus:px-4 focus:text-sm focus:font-medium focus:text-[#0A0A0B] focus:shadow-lg focus:outline-2 focus:outline-offset-2 focus:outline-[var(--accent)]"
       >
-        Skip to content
+        Skip to main content
       </a>
       {!loadingComplete && <LoadingScreen onComplete={handleLoadingComplete} />}
       <div

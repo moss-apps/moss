@@ -34,12 +34,12 @@ export function NotFound() {
           className="text-center"
         >
           {/* Request readout */}
-          <div className="inline-flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 mb-8 font-mono text-xs border border-white/10 bg-white/[0.02] max-w-full">
-            <span className="uppercase tracking-wider text-[#6A6A70]">GET</span>
-            <span className="text-[#F5F5F5] truncate max-w-[40vw] sm:max-w-xs">
+          <div className="mb-8 inline-flex max-w-full items-center gap-2 rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2 font-mono text-xs sm:gap-3 sm:px-4">
+            <span className="text-[#8A8A90]">GET</span>
+            <span className="max-w-[40vw] truncate text-[#F5F5F5] sm:max-w-xs">
               {pathname}
             </span>
-            <span className="text-red-400 font-medium">404</span>
+            <span className="font-medium text-red-400">404</span>
           </div>
 
           <p className="text-label mb-4">Status 404 · Not Found</p>
@@ -51,46 +51,39 @@ export function NotFound() {
             <span className="text-[var(--accent)]">0</span>
             4
           </h1>
-          <p className="text-[#8A8A90] max-w-md mx-auto leading-relaxed mb-10">
-            This endpoint doesn&apos;t exist — the link may be broken, or the
-            page was moved. The rest of the ecosystem is still here.
+          <p className="mx-auto mb-10 max-w-md leading-relaxed text-[#8A8A90]">
+            This page does not exist. The link may be broken, or the page was
+            moved.
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-3 mb-14">
+          <div className="mb-14 flex flex-wrap items-center justify-center gap-3">
             <Link
               to="/"
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-md bg-[var(--accent)] text-[#0A0A0B] hover:brightness-110 transition-[filter] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-[#0A0A0B] transition-[filter] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5F5F5]"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               Back to home
             </Link>
             <Link
               to="/search"
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-md border border-white/15 text-[#F5F5F5] hover:bg-white/10 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/15 px-4 py-2.5 text-sm font-medium text-[#F5F5F5] transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
-              <Search className="w-4 h-4" />
+              <Search className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               Search the site
             </Link>
           </div>
 
           {/* Suggested routes */}
-          <div
-            className="pt-8 mx-auto max-w-xl"
-            style={{
-              borderTop: "1px solid transparent",
-              borderImage:
-                "linear-gradient(to right, transparent 0%, rgba(255,255,255,0.12) 20%, rgba(255,255,255,0.12) 80%, transparent 100%) 1",
-            }}
-          >
-            <p className="text-label mb-4">Try one of these</p>
-            <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+          <div className="mx-auto max-w-xl border-t border-white/10 pt-8">
+            <p className="text-label mb-3">Try one of these</p>
+            <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
               {SUGGESTED_LINKS.map((link) => (
                 <li key={link.href}>
                   <Link
                     to={link.href}
-                    className="inline-flex items-center gap-1.5 font-mono text-xs text-[#8A8A90] hover:text-[var(--accent)] transition-colors"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 font-mono text-xs text-[#8A8A90] transition-colors hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                   >
-                    <CornerDownLeft className="w-3 h-3" />
+                    <CornerDownLeft className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                     {link.label}
                   </Link>
                 </li>

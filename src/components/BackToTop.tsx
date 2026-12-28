@@ -39,10 +39,10 @@ export function BackToTop() {
           }
           aria-label="Back to top"
           title="Back to top"
-          className="fixed right-4 sm:right-6 z-40 p-2.5 rounded-full nav-glass border text-[#8A8A90] hover:text-[var(--accent)] hover:border-[var(--accent)]/40 transition-colors"
+          className="nav-glass fixed right-4 z-40 inline-flex h-11 w-11 items-center justify-center rounded-full border text-[#8A8A90] transition-colors hover:border-white/25 hover:text-[#F5F5F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:right-6"
           style={{ bottom: "max(1.5rem, env(safe-area-inset-bottom))" }}
         >
-          <ArrowUp className="w-4 h-4" />
+          <ArrowUp className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
         </motion.button>
       )}
     </AnimatePresence>

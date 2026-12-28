@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from "react"
-import useSWR from "swr"
+import { useState, useEffect, useRef, useCallback } from "react"
+import useSWR, { useSWRConfig } from "swr"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
@@ -20,16 +20,12 @@ import {
   FileText,
   Video,
 } from "lucide-react"
-import {
-  adminApi,
-  getAdminToken,
-  clearAdminToken,
-  startIdleWatcher,
-} from "@/lib/adminClient"
+import { adminApi, startIdleWatcher } from "@/lib/adminClient"
 import {
   TAG_OPTIONS,
   APP_OPTIONS,
-  TAG_META,
+  attachmentUrl,
+  getTagMeta,
   type Announcement,
   type AnnouncementInput,
   type AnnouncementTag,
@@ -166,7 +162,7 @@ function AttachmentsEditor({
             >
               {a.kind === "image" ? (
                 <img
-                  src={a.url}
+                  src={attachmentUrl(a)}
                   alt={a.name}
                   className="w-8 h-8 object-cover shrink-0"
                 />
@@ -224,6 +220,7 @@ function LoginForm({ onSuccess }: { onSuccess: () => void }) {
   return (
     <main className="relative pt-28 sm:pt-32 pb-20 px-4 sm:px-6 min-h-screen">
       <title>Admin — Moss Laboratories</title>
+      <meta name="robots" content="noindex, nofollow" />
       <div className="max-w-sm mx-auto">
         <div className="flex items-center gap-3 mb-8 justify-center">
           <Megaphone className="w-6 h-6 text-[var(--accent)]" />
@@ -503,17 +500,54 @@ function AnnouncementForm({
 }
 
 export function Admin() {
-  const [authed, setAuthed] = useState(() => !!getAdminToken())
+  const { mutate: globalMutate } = useSWRConfig()
+  const [authed, setAuthed] = useState<boolean | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [showNew, setShowNew] = useState(false)
   const [saving, setSaving] = useState(false)
 
+  const clearAdminCache = useCallback(() => {
+    void globalMutate("admin-announcements", undefined, { revalidate: false })
+  }, [globalMutate])
+
+  const invalidatePublicFeed = useCallback(() => {
+    void globalMutate(
+      (key) =>
+        typeof key === "string" && key.includes("/rest/v1/announcements"),
+      undefined,
+      { revalidate: true },
+    )
+  }, [globalMutate])
+
+  const clearSessionState = useCallback(() => {
+    clearAdminCache()
+    setAuthed(false)
+    setEditingId(null)
+    setShowNew(false)
+    setSaveError(null)
+  }, [clearAdminCache])
+
+  useEffect(() => {
+    let active = true
+    adminApi
+      .session()
+      .then((ok) => {
+        if (active) setAuthed(ok)
+      })
+      .catch(() => {
+        if (active) setAuthed(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
   const { data: items = [], error: loadError, isLoading: loading, mutate } =
     useSWR(authed ? "admin-announcements" : null, () => adminApi.list(), {
       onError: (err) => {
         if (err instanceof Error && err.message === "Authentication failed") {
-          setAuthed(false)
+          clearSessionState()
         }
       },
     })
@@ -521,32 +555,46 @@ export function Admin() {
   useEffect(() => {
     if (!authed) return
     const cleanup = startIdleWatcher(() => {
-      setAuthed(false)
-      setEditingId(null)
-      setShowNew(false)
+      void adminApi.logout()
+      clearSessionState()
     })
     return cleanup
-  }, [authed])
+  }, [authed, clearSessionState])
 
   const handleSave = async (data: SavePayload) => {
     setSaving(true)
     setSaveError(null)
     try {
-      const input: AnnouncementInput = {
-        ...data,
+      const input = {
+        title: data.title,
         date: fromDatetimeLocal(data.date),
+        body: data.body,
+        tag: data.tag,
+        app: data.app,
+        pinned: data.pinned,
+        published: data.published,
         attachments: data.attachments,
       }
       if (editingId) {
-        await adminApi.update(editingId, input)
+        const current = items.find((item) => item.id === editingId)
+        if (!current) {
+          throw new Error("This announcement no longer exists. Reload the list.")
+        }
+        await adminApi.update(editingId, input, current.updated_at)
       } else {
-        await adminApi.create(input)
+        const createInput: AnnouncementInput = { ...input, id: data.id }
+        await adminApi.create(createInput)
       }
       setEditingId(null)
       setShowNew(false)
+      invalidatePublicFeed()
       await mutate()
     } catch (e) {
-      setSaveError(e instanceof Error ? e.message : "Save failed")
+      if (e instanceof Error && e.message === "Authentication failed") {
+        clearSessionState()
+      } else {
+        setSaveError(e instanceof Error ? e.message : "Save failed")
+      }
     } finally {
       setSaving(false)
     }
@@ -560,19 +608,33 @@ export function Admin() {
     try {
       await adminApi.remove(editingId)
       setEditingId(null)
+      invalidatePublicFeed()
       await mutate()
     } catch (e) {
-      setSaveError(e instanceof Error ? e.message : "Delete failed")
+      if (e instanceof Error && e.message === "Authentication failed") {
+        clearSessionState()
+      } else {
+        setSaveError(e instanceof Error ? e.message : "Delete failed")
+      }
     } finally {
       setSaving(false)
     }
   }
 
   const handleLogout = () => {
-    clearAdminToken()
-    setAuthed(false)
-    setEditingId(null)
-    setShowNew(false)
+    void adminApi.logout()
+    clearSessionState()
+  }
+
+  if (authed === null) {
+    return (
+      <main className="relative flex min-h-screen items-center justify-center px-4">
+        <Loader2
+          className="h-6 w-6 animate-spin text-[var(--accent)]"
+          aria-label="Checking session"
+        />
+      </main>
+    )
   }
 
   if (!authed) {
@@ -586,6 +648,7 @@ export function Admin() {
   return (
     <main className="relative pt-28 sm:pt-32 pb-20 px-4 sm:px-6 min-h-screen">
       <title>Admin — Moss Laboratories</title>
+      <meta name="robots" content="noindex, nofollow" />
       <div className="max-w-7xl mx-auto">
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-3">
@@ -656,7 +719,7 @@ export function Admin() {
                           className="w-2 h-2 rounded-full shrink-0"
                           style={{
                             backgroundColor: item.published
-                              ? TAG_META[item.tag].color
+                              ? getTagMeta(item.tag).color
                               : "#3A3A40",
                           }}
                         />

@@ -253,12 +253,12 @@ function getFaceTexture(url: string, letter: string) {
         gctx.globalCompositeOperation = "source-over"
       } else {
         ctx.fillStyle = "#e8e8ea"
-        ctx.font = "600 210px 'Space Grotesk', sans-serif"
+        ctx.font = "600 210px 'Google Sans Flex Variable', sans-serif"
         ctx.textAlign = "center"
         ctx.textBaseline = "middle"
         ctx.fillText(letter, size / 2, size / 2 + 10)
         gctx.fillStyle = "#ffffff"
-        gctx.font = "600 210px 'Space Grotesk', sans-serif"
+        gctx.font = "600 210px 'Google Sans Flex Variable', sans-serif"
         gctx.textAlign = "center"
         gctx.textBaseline = "middle"
         gctx.fillText(letter, size / 2, size / 2 + 10)

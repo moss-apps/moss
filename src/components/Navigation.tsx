@@ -1,9 +1,9 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { Link, useLocation } from "react-router"
 import { motion, AnimatePresence } from "framer-motion"
-import { useMossStore, type AccentColor } from "@/stores/useMossStore"
-import { Menu, X, Zap, Gauge, RefreshCw, Search } from "lucide-react"
+import { accentMap, useMossStore, type AccentColor } from "@/stores/useMossStore"
+import { Menu, X, Gauge, Palette, RefreshCw, Search } from "lucide-react"
 
 const accentOptions: { key: AccentColor; label: string }[] = [
   { key: "teal", label: "Teal" },
@@ -16,10 +16,14 @@ const accentOptions: { key: AccentColor; label: string }[] = [
   { key: "gunmetal", label: "Gunmetal" },
 ]
 
+const controlClass =
+  "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+
 export function Navigation() {
   const [open, setOpen] = useState(false)
   const [showAccentPicker, setShowAccentPicker] = useState(false)
   const [showRefreshToast, setShowRefreshToast] = useState(false)
+  const accentPickerRef = useRef<HTMLDivElement>(null)
   const accent = useMossStore((s) => s.accent)
   const setAccent = useMossStore((s) => s.setAccent)
   const performanceMode = useMossStore((s) => s.performanceMode)
@@ -33,6 +37,33 @@ export function Navigation() {
   const location = useLocation()
   const isHome = location.pathname === "/"
 
+  useEffect(() => {
+    if (!showAccentPicker) return
+    const onPointerDown = (event: PointerEvent) => {
+      if (!accentPickerRef.current?.contains(event.target as Node)) {
+        setShowAccentPicker(false)
+      }
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setShowAccentPicker(false)
+    }
+    document.addEventListener("pointerdown", onPointerDown)
+    document.addEventListener("keydown", onKeyDown)
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown)
+      document.removeEventListener("keydown", onKeyDown)
+    }
+  }, [showAccentPicker])
+
+  useEffect(() => {
+    if (!open) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false)
+    }
+    document.addEventListener("keydown", onKeyDown)
+    return () => document.removeEventListener("keydown", onKeyDown)
+  }, [open])
+
   const navLinks = [
     { label: "Ecosystem", href: "/#ecosystem" },
     { label: "Announcements", href: "/announcements", isRoute: true },
@@ -41,130 +72,126 @@ export function Navigation() {
   ]
 
   return (
-    <nav className="relative w-full nav-glass border-b" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center gap-3 sm:gap-4 md:gap-6">
-        {/* Logo */}
-        <Link to="/" className="flex items-center gap-3 group shrink-0 md:flex-1">
-          <img
-            src="/assets/moss_logo.svg"
-            alt=""
-            className="w-7 h-7 transition-transform duration-300 group-hover:scale-105"
-          />
-          <span className="font-display font-medium text-sm tracking-tight text-[#F5F5F5]">
-            Moss
-          </span>
+    <nav
+      aria-label="Main"
+      className="nav-glass relative w-full border-b"
+      style={{ paddingTop: "env(safe-area-inset-top)" }}
+    >
+      <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:px-6 md:gap-3">
+        <Link
+          to="/"
+          className="flex min-h-11 shrink-0 items-center gap-3 rounded-md pr-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] md:flex-1"
+        >
+          <img src="/assets/moss_logo.svg" alt="" className="h-7 w-7" />
+          <span className="font-display text-sm font-medium tracking-tight text-ink">Moss</span>
         </Link>
 
-        {/* Desktop links */}
-        <div className="hidden md:flex justify-center items-center gap-1">
+        <div className="hidden items-center gap-0.5 md:flex">
           {navLinks.map((link) => {
             const isActive = link.isRoute
               ? location.pathname === link.href
               : isHome && location.hash === link.href.replace("/", "")
-            const baseClasses =
-              "px-3 py-1.5 text-sm transition-colors rounded-md hover:bg-white/5"
-            const activeClasses = isActive
-              ? "text-[var(--accent)] bg-[var(--accent)]/10"
-              : "text-[#8A8A90] hover:text-[#F5F5F5]"
+            const classes = `${controlClass} ${
+              isActive
+                ? "bg-[var(--accent)]/12 text-[var(--accent)]"
+                : "text-ink-muted hover:bg-white/5 hover:text-ink"
+            }`
             return link.isRoute ? (
               <Link
                 key={link.href}
                 to={link.href}
-                className={`${baseClasses} ${activeClasses}`}
+                aria-current={isActive ? "page" : undefined}
+                className={classes}
               >
                 {link.label}
               </Link>
             ) : (
-              <a
-                key={link.href}
-                href={link.href}
-                className={`${baseClasses} ${activeClasses}`}
-              >
+              <a key={link.href} href={link.href} className={classes}>
                 {link.label}
               </a>
             )
           })}
         </div>
 
-        {/* Controls */}
-        <div className="flex items-center gap-2 shrink-0 ml-auto md:ml-0 md:flex-1 md:justify-end">
-          {/* Search */}
+        <div className="ml-auto flex shrink-0 items-center gap-1 md:ml-0 md:flex-1 md:justify-end">
           <Link
             to="/search"
             aria-label="Search"
             title="Search"
-            className="p-1.5 text-[#8A8A90] hover:text-[#F5F5F5] transition-colors"
+            className={`${controlClass} px-0 text-ink-muted hover:bg-white/5 hover:text-ink`}
           >
-            <Search className="w-4 h-4" />
+            <Search className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
           </Link>
 
-          {/* Performance toggle */}
-          <button
-            onClick={togglePerformanceMode}
-            className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded-md border transition-all ${
-              performanceMode
-                ? "border-[var(--accent)] text-[var(--accent)] bg-[var(--accent)]/10"
-                : "border-white/10 text-[#8A8A90] hover:text-[#F5F5F5] hover:border-white/20"
-            }`}
-            title="Toggle performance mode"
-          >
-            <Gauge className="w-3.5 h-3.5" />
-            <span className="font-mono uppercase tracking-wider">Perf</span>
-          </button>
-
-          {/* Accent picker */}
-          <div className="relative">
+          <div className="hidden sm:block">
             <button
-              onClick={() => setShowAccentPicker(!showAccentPicker)}
-              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded-md border border-white/10 text-[#8A8A90] hover:text-[#F5F5F5] hover:border-white/20 transition-all"
+              type="button"
+              onClick={togglePerformanceMode}
+              aria-pressed={performanceMode}
+              title="Toggle performance mode"
+              className={`${controlClass} ${
+                performanceMode
+                  ? "bg-[var(--accent)]/12 text-[var(--accent)]"
+                  : "text-ink-muted hover:bg-white/5 hover:text-ink"
+              }`}
             >
-              <Zap className="w-3.5 h-3.5" style={{ color: `var(--accent)` }} />
-              <span className="font-mono uppercase tracking-wider">Theme</span>
+              <Gauge className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+              <span>Performance</span>
+            </button>
+          </div>
+
+          <div ref={accentPickerRef} className="relative hidden sm:block">
+            <button
+              type="button"
+              onClick={() => setShowAccentPicker((value) => !value)}
+              aria-expanded={showAccentPicker}
+              aria-haspopup="true"
+              className={`${controlClass} text-ink-muted hover:bg-white/5 hover:text-ink`}
+            >
+              <Palette
+                className="h-4 w-4"
+                strokeWidth={1.5}
+                style={{ color: "var(--accent)" }}
+                aria-hidden="true"
+              />
+              <span>Theme</span>
             </button>
             <AnimatePresence>
               {showAccentPicker && (
                 <motion.div
-                  initial={{ opacity: 0, y: -4, scale: 0.97 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -4, scale: 0.97 }}
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.15 }}
-                  className="absolute right-0 top-full mt-2 nav-glass rounded-2xl p-2 min-w-[140px]"
+                  role="menu"
+                  aria-label="Accent color"
+                  className="nav-glass absolute right-0 top-full z-10 mt-2 min-w-44 rounded-xl p-1.5 shadow-xl"
                 >
                   {accentOptions.map((opt) => (
                     <button
                       key={opt.key}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={accent === opt.key}
                       onClick={() => {
                         setAccent(opt.key)
                         setShowAccentPicker(false)
                       }}
-                      className={`w-full flex items-center gap-2 px-2.5 py-1.5 text-xs rounded-full transition-colors ${
+                      className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent)] ${
                         accent === opt.key
-                          ? "bg-white/10 text-[#F5F5F5]"
-                          : "text-[#8A8A90] hover:text-[#F5F5F5] hover:bg-white/5"
+                          ? "bg-white/10 text-ink"
+                          : "text-ink-muted hover:bg-white/5 hover:text-ink"
                       }`}
                     >
                       <span
-                        className="w-2.5 h-2.5 rounded-full"
-                        style={{
-                          backgroundColor:
-                            opt.key === "teal"
-                              ? "#14B8A6"
-                              : opt.key === "blue"
-                              ? "#4F8CFF"
-                              : opt.key === "purple"
-                              ? "#A855F7"
-                              : opt.key === "pink"
-                              ? "#EC4899"
-                              : opt.key === "red"
-                              ? "#EF4444"
-                              : opt.key === "orange"
-                              ? "#F97316"
-                              : opt.key === "green"
-                              ? "#22C55E"
-                              : "#6B7280",
-                        }}
+                        className="h-3 w-3 rounded-full"
+                        style={{ backgroundColor: accentMap[opt.key].hex }}
+                        aria-hidden="true"
                       />
-                      <span className="font-mono uppercase tracking-wider">{opt.label}</span>
+                      {opt.label}
+                      {accent === opt.key ? (
+                        <span className="ml-auto text-xs text-ink-muted">Selected</span>
+                      ) : null}
                     </button>
                   ))}
                 </motion.div>
@@ -172,41 +199,49 @@ export function Navigation() {
             </AnimatePresence>
           </div>
 
-          {/* Mobile menu button */}
           <button
-            onClick={() => setOpen(!open)}
-            className="md:hidden p-1 text-[#8A8A90] hover:text-[#F5F5F5]"
+            type="button"
+            onClick={() => setOpen((value) => !value)}
+            aria-expanded={open}
+            aria-controls="mobile-menu"
+            aria-label={open ? "Close menu" : "Open menu"}
+            className={`${controlClass} px-2.5 text-ink-muted hover:bg-white/5 hover:text-ink md:hidden`}
           >
-            {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {open ? (
+              <X className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
+            ) : (
+              <Menu className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
+            )}
           </button>
         </div>
       </div>
 
-      {/* Mobile menu */}
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: -4, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -4, scale: 0.97 }}
+            id="mobile-menu"
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.15 }}
-            className="md:hidden absolute top-full left-4 right-4 mt-2 nav-glass rounded-2xl overflow-hidden"
+            className="nav-glass absolute left-4 right-4 top-full z-10 mt-2 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-xl shadow-xl md:hidden"
           >
-            <div className="px-4 py-3 space-y-1">
+            <div className="space-y-1 p-3">
               {navLinks.map((link) => {
                 const isActive = link.isRoute
                   ? location.pathname === link.href
                   : isHome && location.hash === link.href.replace("/", "")
-                const classes = `block px-3 py-2 text-sm rounded-md hover:bg-white/5 ${
+                const classes = `flex min-h-11 items-center rounded-lg px-3 text-sm transition-colors ${
                   isActive
-                    ? "text-[var(--accent)] bg-[var(--accent)]/10"
-                    : "text-[#8A8A90] hover:text-[#F5F5F5]"
+                    ? "bg-[var(--accent)]/12 text-[var(--accent)]"
+                    : "text-ink-muted hover:bg-white/5 hover:text-ink"
                 }`
                 return link.isRoute ? (
                   <Link
                     key={link.href}
                     to={link.href}
                     onClick={() => setOpen(false)}
+                    aria-current={isActive ? "page" : undefined}
                     className={classes}
                   >
                     {link.label}
@@ -225,98 +260,103 @@ export function Navigation() {
               <Link
                 to="/search"
                 onClick={() => setOpen(false)}
-                className="block px-3 py-2 text-sm rounded-md hover:bg-white/5 text-[#8A8A90] hover:text-[#F5F5F5]"
+                className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm text-ink-muted transition-colors hover:bg-white/5 hover:text-ink"
               >
+                <Search className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                 Search
               </Link>
-              <div className="pt-3 flex flex-col gap-3">
-                <button
-                  onClick={togglePerformanceMode}
-                  className={`flex items-center gap-1.5 px-3 py-2 text-xs rounded-md border transition-all ${
-                    performanceMode
-                      ? "border-[var(--accent)] text-[var(--accent)]"
-                      : "border-white/10 text-[#8A8A90]"
-                  }`}
-                >
-                  <Gauge className="w-3.5 h-3.5" />
-                  <span className="font-mono uppercase">Perf</span>
-                </button>
-                <div className="flex items-center gap-1.5 px-3 py-2">
-                  <Zap className="w-3.5 h-3.5" style={{ color: `var(--accent)` }} />
-                  <span className="font-mono uppercase text-xs text-[#8A8A90] tracking-wider mr-2">Theme</span>
+
+              <div className="my-2 border-t border-white/10" />
+
+              <button
+                type="button"
+                onClick={togglePerformanceMode}
+                aria-pressed={performanceMode}
+                className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-sm transition-colors ${
+                  performanceMode
+                    ? "bg-[var(--accent)]/12 text-[var(--accent)]"
+                    : "text-ink-muted hover:bg-white/5 hover:text-ink"
+                }`}
+              >
+                <Gauge className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                Performance mode
+                <span className="ml-auto text-xs">{performanceMode ? "On" : "Off"}</span>
+              </button>
+
+              <div className="px-3 pb-1 pt-3">
+                <div className="mb-2 text-label">Accent color</div>
+                <div className="grid grid-cols-4 gap-2">
                   {accentOptions.map((opt) => (
                     <button
                       key={opt.key}
+                      type="button"
                       onClick={() => setAccent(opt.key)}
-                      className={`w-5 h-5 rounded-full border-2 transition-all ${
+                      aria-label={`${opt.label} accent`}
+                      aria-pressed={accent === opt.key}
+                      className={`flex min-h-11 items-center justify-center rounded-lg border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
                         accent === opt.key
-                          ? "border-white/50 scale-110"
-                          : "border-transparent hover:border-white/20"
+                          ? "border-white/40 bg-white/5"
+                          : "border-white/10 hover:border-white/20"
                       }`}
-                      style={{
-                        backgroundColor:
-                          opt.key === "teal"
-                            ? "#14B8A6"
-                            : opt.key === "blue"
-                            ? "#4F8CFF"
-                            : opt.key === "purple"
-                            ? "#A855F7"
-                            : opt.key === "pink"
-                            ? "#EC4899"
-                            : opt.key === "red"
-                            ? "#EF4444"
-                            : opt.key === "orange"
-                            ? "#F97316"
-                            : opt.key === "green"
-                            ? "#22C55E"
-                            : "#6B7280",
-                      }}
-                    />
+                    >
+                      <span
+                        className="h-5 w-5 rounded-full"
+                        style={{ backgroundColor: accentMap[opt.key].hex }}
+                        aria-hidden="true"
+                      />
+                    </button>
                   ))}
                 </div>
               </div>
             </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      {/* Refresh toast */}
-      {showRefreshToast && createPortal(
-        <AnimatePresence>
-          <motion.div
-            initial={{ opacity: 0, y: 20, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.97 }}
-            transition={{ duration: 0.2 }}
-            className="fixed bottom-6 right-6 z-[60] nav-glass rounded-2xl border border-white/10 p-4 max-w-xs shadow-xl"
-            style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
-          >
-            <div className="flex items-start gap-3">
-              <RefreshCw className="w-4 h-4 text-[var(--accent)] mt-0.5 shrink-0" />
-              <div className="flex-1">
-                <p className="text-xs text-[#F5F5F5] font-medium leading-relaxed">
-                  Performance mode changed. Refresh to apply fully.
-                </p>
-                <div className="flex items-center gap-2 mt-3">
-                  <button
-                    onClick={() => window.location.reload()}
-                    className="px-2.5 py-1 text-xs rounded-md bg-[var(--accent)] text-black font-medium hover:opacity-90 transition-opacity"
-                  >
-                    Refresh
-                  </button>
-                  <button
-                    onClick={() => setShowRefreshToast(false)}
-                    className="px-2.5 py-1 text-xs rounded-md border border-white/10 text-[#8A8A90] hover:text-[#F5F5F5] transition-colors"
-                  >
-                    Later
-                  </button>
+      {showRefreshToast &&
+        createPortal(
+          <AnimatePresence>
+            <motion.div
+              role="status"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 12 }}
+              transition={{ duration: 0.2 }}
+              className="nav-glass fixed bottom-4 left-4 right-4 z-[60] max-w-xs rounded-xl border border-white/10 p-4 shadow-xl sm:left-auto sm:right-6"
+              style={{ marginBottom: "env(safe-area-inset-bottom)" }}
+            >
+              <div className="flex items-start gap-3">
+                <RefreshCw
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
+                <div className="flex-1">
+                  <p className="text-sm leading-relaxed text-ink">
+                    Performance mode changed. Refresh to apply fully.
+                  </p>
+                  <div className="mt-3 flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => window.location.reload()}
+                      className="inline-flex min-h-10 items-center rounded-lg bg-[var(--accent)] px-3 text-sm font-medium text-black transition-opacity hover:opacity-90"
+                    >
+                      Refresh
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowRefreshToast(false)}
+                      className="inline-flex min-h-10 items-center rounded-lg border border-white/10 px-3 text-sm text-ink-muted transition-colors hover:text-ink"
+                    >
+                      Later
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          </motion.div>
-        </AnimatePresence>,
-        document.body
-      )}
+            </motion.div>
+          </AnimatePresence>,
+          document.body
+        )}
     </nav>
   )
 }

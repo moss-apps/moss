@@ -2,8 +2,8 @@
 
 ## Prerequisites
 
-- **Node.js** 20.19+ or 22.12+ (Vite 8 requirement)
-- **pnpm** (lockfile is `pnpm-lock.yaml`)
+- **Node.js** 22.13+ (see `engines` in `package.json`)
+- **pnpm** 11 (`packageManager` in `package.json` pins the version; lockfile is `pnpm-lock.yaml`)
 - A Vercel account (for deployment)
 
 ## Local Development
@@ -25,7 +25,8 @@ The dev server runs at `http://localhost:5173` with HMR enabled.
 | Command | What it does |
 |---------|--------------|
 | `pnpm dev` | Start Vite dev server |
-| `pnpm build` | Type-check (`tsc -b`) then production build (`vite build`) |
+| `pnpm build` | Type-check app, Node tooling and API (`tsc`) then production build (`vite build`) |
+| `pnpm typecheck` | Type-check app, Node tooling and API without building |
 | `pnpm preview` | Serve the production build locally |
 | `pnpm lint` | Run ESLint across the project |
 | `pnpm test` | Run Vitest unit tests |
@@ -39,6 +40,19 @@ The site renders without environment variables, but the announcements feed and
 admin editor require a Supabase project. Client-exposed values are prefixed with
 `VITE_`; everything else is server-only (Vercel functions in `api/`). See
 `.env.example` for the full list.
+
+Before deploying the announcement code, apply
+`supabase/migrations/20261228000000_announcement_security.sql` so attachments
+live in a private, size-capped bucket and are served through
+`/api/attachments`. Configure admin secrets (`SUPABASE_SECRET_KEY`,
+`ADMIN_PASSWORD`, optional `ADMIN_SESSION_SECRET`, and `ADMIN_KV_REST_API_*`)
+for **Production only**; do not share them with Preview deployments. Admin API
+routes return 404 on Vercel Preview unless `ALLOW_PREVIEW_ADMIN=1` is set on a
+separate preview project. Configure the admin rate limiter with its own Upstash
+database (`ADMIN_KV_REST_API_*`) and public release cache with
+`RELEASES_KV_REST_API_*` when available. Rotate `ADMIN_PASSWORD` when rolling
+out (older builds stored it in browser session storage) and set a fresh
+`ADMIN_SESSION_SECRET` so any previously issued sessions are invalid.
 
 ## Adding a New Section
 
@@ -82,17 +96,12 @@ The site is deployed to Vercel at `mosslabs.vercel.app`. Configuration:
 - **SPA rewrites**: Handled by `vercel.json` — all routes redirect to `index.html` except `/assets/`
 - **Edge middleware**: `middleware.ts` returns a real `404` status for paths not listed in `src/lib/routes.ts`, while still serving the SPA shell (so the `NotFound` page renders)
 
-To deploy your own instance:
-
-```bash
-# Install Vercel CLI
-pnpm add -g vercel
-
-# Deploy
-vercel
-```
-
-A push to the connected Git branch triggers automatic deployment.
+Deploy through the connected Vercel Git integration: a push to the production
+branch triggers a build with the locked dependencies. If you need the Vercel
+CLI, add a pinned version as a project dev dependency (`pnpm add -D vercel@x.y.z`)
+or run `pnpm dlx vercel@x.y.z` after reviewing the version; avoid installing a
+global, unpinned CLI. Preview deployments must not receive production admin
+credentials.
 
 ### Static hosting (any provider)
 

@@ -194,7 +194,7 @@ This ecosystem is privacy-first. If you find a vulnerability, **do not open a pu
 
 ## Acknowledgements
 
-Built on [React](https://react.dev), [Vite](https://vite.dev), [Three.js / React Three Fiber](https://r3f.docs.pmnd.rs), [Tailwind CSS](https://tailwindcss.com), [shadcn/ui](https://ui.shadcn.com), [Framer Motion](https://www.framer.com/motion/), [GSAP](https://gsap.com), [Zustand](https://github.com/pmndrs/zustand), [SWR](https://swr.vercel.app), [React Router](https://reactrouter.com), and [Lucide](https://lucide.dev). Typography: DM Sans + JetBrains Mono via Google Fonts.
+Built on [React](https://react.dev), [Vite](https://vite.dev), [Three.js / React Three Fiber](https://r3f.docs.pmnd.rs), [Tailwind CSS](https://tailwindcss.com), [shadcn/ui](https://ui.shadcn.com), [Framer Motion](https://www.framer.com/motion/), [GSAP](https://gsap.com), [Zustand](https://github.com/pmndrs/zustand), [SWR](https://swr.vercel.app), [React Router](https://reactrouter.com), and [Lucide](https://lucide.dev). Typography: Google Sans Flex + JetBrains Mono, self-hosted via Fontsource.
 
 ---
 

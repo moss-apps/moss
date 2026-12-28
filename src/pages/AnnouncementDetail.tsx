@@ -9,15 +9,13 @@ import {
   Loader2,
   Calendar,
   Pin,
-  Megaphone,
 } from "lucide-react"
 import { PlasmaWave } from "@/components/PlasmaWave"
 import { useAnnouncement, useAnnouncements } from "@/hooks/useAnnouncements"
 import {
-  TAG_META,
-  APP_META,
+  getTagMeta,
+  getAppMeta,
   formatDate,
-  panelStyle,
   type Announcement,
 } from "@/lib/announcements"
 import { ImageSlideshow } from "@/components/ImageSlideshow"
@@ -68,14 +66,15 @@ function AnnouncementTOC({
           <Link
             key={item.id}
             to={`/announcements/${item.id}`}
-            className={`block py-2 px-3 text-sm transition-colors border-l ${
+            aria-current={active ? "page" : undefined}
+            className={`block min-h-11 rounded-r-md border-l px-3 py-2.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent)] ${
               active
-                ? "border-[var(--accent)] text-[#F5F5F5] bg-white/[0.04]"
-                : "border-white/10 text-[#8A8A90] hover:text-[#F5F5F5] hover:border-white/25"
+                ? "border-[var(--accent)] bg-white/[0.04] text-[#F5F5F5]"
+                : "border-white/10 text-[#8A8A90] hover:border-white/25 hover:text-[#F5F5F5]"
             }`}
           >
             <span className="line-clamp-2 leading-snug">{item.title}</span>
-            <span className="block text-[11px] mt-1 font-mono opacity-70">
+            <span className="mt-1 block font-mono text-xs opacity-75">
               {formatDate(item.date)}
             </span>
           </Link>
@@ -86,45 +85,42 @@ function AnnouncementTOC({
 }
 
 function AnnouncementHeader({ item }: { item: Announcement }) {
-  const tagMeta = TAG_META[item.tag]
-  const appMeta = APP_META[item.app]
+  const tagMeta = getTagMeta(item.tag)
+  const appMeta = getAppMeta(item.app)
   return (
     <div className="max-w-3xl mx-auto">
       <Link
         to="/announcements"
-        className="inline-flex items-center gap-2 mb-6 text-sm text-[#8A8A90] hover:text-[#F5F5F5] transition-colors"
+        className="mb-6 inline-flex min-h-11 items-center gap-2 rounded-md text-sm text-[#8A8A90] transition-colors hover:text-[#F5F5F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
       >
-        <ArrowLeft className="w-4 h-4" />
+        <ArrowLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
         All announcements
       </Link>
       <motion.h1
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2 }}
-        className="font-display text-4xl sm:text-5xl md:text-6xl font-medium tracking-tight text-[#F5F5F5] mb-5 leading-[1.05]"
+        className="mb-5 font-display text-4xl font-medium leading-[1.08] tracking-tight text-[#F5F5F5] sm:text-5xl md:text-6xl"
       >
         {item.title}
       </motion.h1>
-      <div className="flex items-center gap-3 flex-wrap">
-        <span
-          className="px-2.5 py-1 font-mono text-xs"
-          style={{ color: tagMeta.color }}
-        >
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <span className="font-mono text-xs" style={{ color: tagMeta.color }}>
           {tagMeta.label}
         </span>
         {item.pinned && (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider text-[var(--accent)]">
-            <Pin className="w-3 h-3" />
+          <span className="inline-flex items-center gap-1.5 text-xs text-[#8A8A90]">
+            <Pin className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
             Pinned
           </span>
         )}
         <span className="inline-flex items-center gap-1.5 text-xs text-[#8A8A90]">
-          <Calendar className="w-3 h-3" />
+          <Calendar className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
           {formatDate(item.date)}
         </span>
         {appMeta.logo && (
           <span className="inline-flex items-center gap-1.5 text-xs text-[#8A8A90]">
-            <img src={appMeta.logo} alt="" className="w-3.5 h-3.5" />
+            <img src={appMeta.logo} alt="" className="h-3.5 w-3.5" />
             {appMeta.label}
           </span>
         )}
@@ -192,55 +188,45 @@ export function AnnouncementDetail() {
 
       <div className="relative z-10 mx-auto max-w-5xl">
         {isLoading && (
-          <div className="max-w-3xl mx-auto flex flex-col items-center justify-center py-24 gap-4">
-            <Loader2 className="w-8 h-8 text-[var(--accent)] animate-spin" />
+          <div className="mx-auto flex max-w-3xl flex-col items-center justify-center gap-4 py-24">
+            <Loader2 className="h-7 w-7 animate-spin text-[var(--accent)]" aria-hidden="true" />
             <p className="text-sm text-[#8A8A90]">Loading announcement…</p>
           </div>
         )}
 
         {!isLoading && (error || (!item && configured)) && (
-          <div className="max-w-3xl mx-auto p-8 text-center" style={panelStyle}>
-            <AlertCircle className="w-10 h-10 text-red-400 mx-auto mb-4" />
+          <div className="mx-auto max-w-3xl rounded-xl border border-white/10 bg-white/[0.02] p-6 text-center sm:p-8">
+            <AlertCircle className="mx-auto mb-4 h-8 w-8 text-red-400" aria-hidden="true" />
             {error ? (
               <>
-                <h2 className="font-display text-xl text-[#F5F5F5] mb-2">
-                  Couldn&apos;t load announcement
+                <h2 className="mb-2 font-display text-xl font-medium text-[#F5F5F5]">
+                  Could not load announcement
                 </h2>
-                <p className="text-sm text-[#8A8A90] max-w-md mx-auto mb-6">
+                <p className="mx-auto mb-6 max-w-md text-sm leading-relaxed text-[#8A8A90]">
                   The announcement service may be temporarily unavailable. Try
                   again in a moment.
                 </p>
                 <button
+                  type="button"
                   onClick={() => window.location.reload()}
-                  className="px-4 py-2 text-sm text-[#8A8A90] hover:text-[#F5F5F5] transition-all"
-                  style={{
-                    border: "1px solid transparent",
-                    borderImage:
-                      "linear-gradient(to right, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.15) 50%, rgba(255,255,255,0.06)) 100%) 1",
-                  }}
+                  className="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/15 px-4 py-2.5 text-sm font-medium text-[#F5F5F5] transition-colors hover:bg-white/[0.07] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                 >
                   Retry
                 </button>
               </>
             ) : (
               <>
-                <h2 className="font-display text-xl text-[#F5F5F5] mb-2">
+                <h2 className="mb-2 font-display text-xl font-medium text-[#F5F5F5]">
                   Announcement not found
                 </h2>
-                <p className="text-sm text-[#8A8A90] max-w-md mx-auto mb-6">
+                <p className="mx-auto mb-6 max-w-md text-sm leading-relaxed text-[#8A8A90]">
                   This announcement may have been removed or is no longer
                   published.
                 </p>
                 <Link
                   to="/announcements"
-                  className="inline-flex items-center gap-2 px-4 py-2 text-sm text-[#8A8A90] hover:text-[#F5F5F5] transition-all"
-                  style={{
-                    border: "1px solid transparent",
-                    borderImage:
-                      "linear-gradient(to right, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.15) 50%, rgba(255,255,255,0.06)) 100%) 1",
-                  }}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/15 px-4 py-2.5 text-sm font-medium text-[#F5F5F5] transition-colors hover:bg-white/[0.07] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                 >
-                  <Megaphone className="w-4 h-4" />
                   Browse announcements
                 </Link>
               </>
@@ -249,7 +235,7 @@ export function AnnouncementDetail() {
         )}
 
         {!isLoading && !configured && (
-          <div className="max-w-3xl mx-auto p-8 text-center" style={panelStyle}>
+          <div className="mx-auto max-w-3xl rounded-xl border border-white/10 bg-white/[0.02] p-6 text-center sm:p-8">
             <p className="text-[#8A8A90]">Announcements are not configured.</p>
           </div>
         )}

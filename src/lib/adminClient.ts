@@ -5,26 +5,15 @@ import type {
   AttachmentKind,
 } from "@/lib/announcements"
 
-const STORAGE_KEY = "moss_admin_token"
-
-export function getAdminToken(): string | null {
-  try {
-    return sessionStorage.getItem(STORAGE_KEY)
-  } catch {
-    return null
-  }
-}
-
-export function setAdminToken(token: string): void {
-  sessionStorage.setItem(STORAGE_KEY, token)
-}
-
-export function clearAdminToken(): void {
-  sessionStorage.removeItem(STORAGE_KEY)
-}
-
 // ponytail: in-memory idle timer, one admin. Fine for single-tab use.
 let idleTimer: ReturnType<typeof setInterval> | null = null
+
+export function stopIdleWatcher(): void {
+  if (idleTimer) {
+    clearInterval(idleTimer)
+    idleTimer = null
+  }
+}
 
 export function startIdleWatcher(
   onTimeout: () => void,
@@ -39,10 +28,10 @@ export function startIdleWatcher(
   document.addEventListener("mousedown", updateActivity)
   document.addEventListener("keydown", updateActivity)
 
+  stopIdleWatcher()
   idleTimer = setInterval(() => {
     if (Date.now() - lastActivity > timeoutMs) {
       stopIdleWatcher()
-      clearAdminToken()
       onTimeout()
     }
   }, 30 * 1000)
@@ -50,31 +39,35 @@ export function startIdleWatcher(
   return () => {
     document.removeEventListener("mousedown", updateActivity)
     document.removeEventListener("keydown", updateActivity)
+    stopIdleWatcher()
   }
 }
 
-export function stopIdleWatcher(): void {
-  if (idleTimer) {
-    clearInterval(idleTimer)
-    idleTimer = null
+async function readErrorMessage(res: Response): Promise<string> {
+  const text = await res.text()
+  if (!text) return `Request failed: ${res.status}`
+  try {
+    const parsed = JSON.parse(text) as { error?: unknown }
+    if (typeof parsed.error === "string") return parsed.error
+    if (parsed.error) return JSON.stringify(parsed.error)
+  } catch {
+    // Plain-text response; fall back to the raw body below.
   }
+  return text
 }
 
 async function adminFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
-  const token = getAdminToken()
-  if (!token) throw new Error("Not authenticated")
-
   const res = await fetch(url, {
     ...options,
+    credentials: "same-origin",
     headers: {
-      Authorization: token,
       "Content-Type": "application/json",
+      "X-Moss-Admin": "1",
       ...options.headers,
     },
   })
 
   if (res.status === 401) {
-    clearAdminToken()
     throw new Error("Authentication failed")
   }
   if (res.status === 429) {
@@ -82,8 +75,7 @@ async function adminFetch<T>(url: string, options: RequestInit = {}): Promise<T>
     throw new Error(`Rate limited. Retry after ${retryAfter ?? 60} seconds.`)
   }
   if (!res.ok) {
-    const text = await res.text()
-    throw new Error(text || `Request failed: ${res.status}`)
+    throw new Error(await readErrorMessage(res))
   }
 
   if (res.status === 204) return undefined as T
@@ -91,20 +83,41 @@ async function adminFetch<T>(url: string, options: RequestInit = {}): Promise<T>
 }
 
 export const adminApi = {
+  async session(): Promise<boolean> {
+    const res = await fetch("/api/admin/auth", {
+      credentials: "same-origin",
+      headers: { "X-Moss-Admin": "1" },
+    })
+    if (res.status === 401) return false
+    if (!res.ok) throw new Error(await readErrorMessage(res))
+    return true
+  },
+
   async auth(password: string): Promise<boolean> {
     const res = await fetch("/api/admin/auth", {
       method: "POST",
+      credentials: "same-origin",
       headers: { Authorization: password, "Content-Type": "application/json" },
     })
-    if (res.ok) {
-      setAdminToken(password)
-      return true
-    }
+    if (res.ok) return true
+    if (res.status === 401) return false
     if (res.status === 429) {
       const retryAfter = res.headers.get("Retry-After")
       throw new Error(`Rate limited. Retry after ${retryAfter ?? 60}s.`)
     }
-    return false
+    throw new Error(await readErrorMessage(res))
+  },
+
+  async logout(): Promise<void> {
+    try {
+      await fetch("/api/admin/auth", {
+        method: "DELETE",
+        credentials: "same-origin",
+        headers: { "X-Moss-Admin": "1" },
+      })
+    } catch {
+      // The server-side session expires on its own if this request fails.
+    }
   },
 
   list: (): Promise<Announcement[]> =>
@@ -116,9 +129,13 @@ export const adminApi = {
       body: JSON.stringify(data),
     }),
 
-  update: (id: string, data: Partial<AnnouncementInput>): Promise<Announcement> =>
+  update: (
+    id: string,
+    data: Partial<Omit<AnnouncementInput, "id">>,
+    expectedUpdatedAt: string,
+  ): Promise<Announcement> =>
     adminFetch<Announcement>(
-      `/api/admin/announcements?id=${encodeURIComponent(id)}`,
+      `/api/admin/announcements?id=${encodeURIComponent(id)}&expectedUpdatedAt=${encodeURIComponent(expectedUpdatedAt)}`,
       { method: "PATCH", body: JSON.stringify(data) },
     ),
 

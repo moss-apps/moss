@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from "react"
+import { useMossStore } from "@/stores/useMossStore"
 
 interface CircleData {
   cx: number
@@ -73,9 +74,12 @@ interface LoadingScreenProps {
 }
 
 export function LoadingScreen({ onComplete }: LoadingScreenProps) {
+  const reducedMotion = useMossStore((s) => s.reducedMotion)
+  const performanceMode = useMossStore((s) => s.performanceMode)
+  const fastMode = reducedMotion || performanceMode
   const [phase, setPhase] = useState<"entering" | "blinking" | "exiting" | "done">("entering")
-  const [circlesReady, setCirclesReady] = useState(false)
-  const [minElapsed, setMinElapsed] = useState(false)
+  const [circlesReady, setCirclesReady] = useState(fastMode)
+  const [minElapsed, setMinElapsed] = useState(fastMode)
   const [siteReady, setSiteReady] = useState(false)
 
   const sortedCircles = useMemo(() => {
@@ -91,6 +95,7 @@ export function LoadingScreen({ onComplete }: LoadingScreenProps) {
   }, [])
 
   useEffect(() => {
+    if (reducedMotion || performanceMode) return
     const readyTimer = setTimeout(() => setCirclesReady(true), 50)
     const blinkTimer = setTimeout(() => setPhase("blinking"), 700)
     const minTimer = setTimeout(() => setMinElapsed(true), 1350)
@@ -99,7 +104,7 @@ export function LoadingScreen({ onComplete }: LoadingScreenProps) {
       clearTimeout(blinkTimer)
       clearTimeout(minTimer)
     }
-  }, [])
+  }, [reducedMotion, performanceMode])
 
   useEffect(() => {
     if (siteReady) return
@@ -131,15 +136,18 @@ export function LoadingScreen({ onComplete }: LoadingScreenProps) {
     // ponytail: exit only once the site is actually loaded (window load + fonts) AND the
     // 1350ms blink floor has played. Slow site → hold; fast site → exit at the floor.
     const exitTimer = setTimeout(() => setPhase("exiting"), 0)
-    const doneTimer = setTimeout(() => {
-      setPhase("done")
-      onComplete()
-    }, 500)
+    const doneTimer = setTimeout(
+      () => {
+        setPhase("done")
+        onComplete()
+      },
+      reducedMotion || performanceMode ? 0 : 500
+    )
     return () => {
       clearTimeout(exitTimer)
       clearTimeout(doneTimer)
     }
-  }, [siteReady, minElapsed, onComplete])
+  }, [siteReady, minElapsed, onComplete, reducedMotion, performanceMode])
 
   if (phase === "done") return null
 
@@ -153,7 +161,7 @@ export function LoadingScreen({ onComplete }: LoadingScreenProps) {
       <div
         className="relative w-[280px] h-[280px] md:w-[360px] md:h-[360px]"
         style={
-          phase === "blinking"
+          phase === "blinking" && !reducedMotion && !performanceMode
             ? { animation: "lm-blink 650ms ease-in-out" }
             : undefined
         }
@@ -192,10 +200,14 @@ export function LoadingScreen({ onComplete }: LoadingScreenProps) {
               r={circle.r}
               transform={circle.transform}
               fill={circle.fill}
-              style={{
-                opacity: circlesReady ? 1 : 0,
-                transition: `opacity 300ms ease-out ${circle.delay}ms`,
-              }}
+              style={
+                reducedMotion || performanceMode
+                  ? undefined
+                  : {
+                      opacity: circlesReady ? 1 : 0,
+                      transition: `opacity 300ms ease-out ${circle.delay}ms`,
+                    }
+              }
             />
           ))}
         </svg>
